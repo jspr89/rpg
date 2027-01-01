@@ -1,0 +1,3722 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuestLine — Story RPG</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='28' fill='%23051116'%3EQL%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --surface-hover: #273549;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    body[data-theme="urban"] {
+      --bg: #090d16;
+      --surface: #131b2e;
+      --surface-2: #070a12;
+      --surface-hover: #1c2742;
+      --border: rgba(56, 189, 248, 0.24);
+      --accent: #06b6d4;
+      --accent-2: #f43f5e;
+      --gold: #facc15;
+    }
+
+    body[data-theme="fantasy"] {
+      --bg: #17120c;
+      --surface: #261e14;
+      --surface-2: #100c08;
+      --surface-hover: #33281b;
+      --border: rgba(245, 158, 11, 0.25);
+      --accent: #eab308;
+      --accent-2: #fb923c;
+      --gold: #fde047;
+    }
+
+    body[data-theme="scifi"] {
+      --bg: #07131f;
+      --surface: #0f2236;
+      --surface-2: #050d17;
+      --surface-hover: #16314d;
+      --border: rgba(96, 165, 250, 0.25);
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --gold: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 45%),
+                  radial-gradient(circle at top left, color-mix(in srgb, var(--accent) 14%, transparent), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding: 16px 20px;
+      background: color-mix(in srgb, var(--surface) 88%, black);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #061018;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .dot.coach { background: var(--gold); }
+
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover:not(:disabled), .btn:hover {
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--accent-2)));
+      color: #051116;
+      border: none;
+    }
+
+    button.gold {
+      background: linear-gradient(135deg, var(--gold), #d97706);
+      color: #160f02;
+      border: none;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    button.active-tab {
+      background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: color-mix(in srgb, var(--surface) 92%, black);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .muted { color: var(--muted); font-size: 0.88rem; }
+
+    .hero-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, var(--surface-2)), var(--surface-2));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-avatar-wrap {
+      width: 150px;
+      height: 165px;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .hero-photo {
+      width: 136px;
+      height: 136px;
+      object-fit: cover;
+      border-radius: 18px;
+      border: 2px solid var(--accent);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .player-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .player-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: color-mix(in srgb, var(--gold) 18%, transparent);
+      color: var(--gold);
+      border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+    }
+
+    .badge.cyan {
+      background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+      color: var(--accent-2);
+      border-color: color-mix(in srgb, var(--accent-2) 38%, transparent);
+    }
+
+    .wallet-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .wallet-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .wallet-box .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .wallet-box .val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 11px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.35s ease;
+    }
+
+    .bar-fill.hp-boss {
+      background: linear-gradient(90deg, #ef4444, #f97316);
+    }
+
+    .bar-fill.hp-player {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .stat-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-tile.full { grid-column: 1 / -1; }
+
+    .stat-name { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+    .stat-bonus { font-size: 0.75rem; color: var(--accent); font-weight: 700; }
+
+    .equipped-slots {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .slot-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+
+    .slot-title { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+    .slot-item { font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+
+    .slot-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .slot-emoji-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 15px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .item-meta { flex: 1 1 280px; }
+    .item-title { font-weight: 700; font-size: 0.98rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .item-desc { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
+    .item-rewards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .gear-thumb, .potion-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .gear-icon-box, .potion-emoji {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .story-banner {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent-2) 14%, var(--surface-2)), var(--surface-2));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .arena {
+      background: radial-gradient(circle at top, color-mix(in srgb, var(--danger) 14%, var(--surface-2)), var(--surface-2));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .boss-photo-preview {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .boss-photo-preview[hidden] { display: none; }
+
+    .moves-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .moves-grid { grid-template-columns: 1fr; }
+    }
+
+    .move-btn {
+      text-align: left;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+    }
+
+    .move-btn .move-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 0.94rem;
+      width: 100%;
+    }
+
+    .move-btn .move-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .battle-log {
+      margin-top: 14px;
+      max-height: 190px;
+      overflow-y: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    @keyframes arenaShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 3px); }
+      50% { transform: translate(4px, -3px); }
+      75% { transform: translate(-3px, -2px); }
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      25% { opacity: 1; transform: translate(-50%, -14px) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.96); }
+    }
+
+    @keyframes victoryPulse {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+      70% { box-shadow: 0 0 0 18px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    .anim-arena-shake { animation: arenaShake 0.36s ease; }
+    .anim-victory { animation: victoryPulse 1.1s ease 2; }
+
+    .floating-num {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      font-weight: 900;
+      font-size: 1.05rem;
+      pointer-events: none;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.75);
+      animation: floatUp 1s ease forwards;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    .floating-num.dmg { color: #fca5a5; }
+    .floating-num.crit { color: #fde047; font-size: 1.2rem; }
+    .floating-num.heal { color: #6ee7b7; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    details.subpanel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    details.subpanel > summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.94rem;
+      list-style: none;
+    }
+
+    details.subpanel[open] > summary {
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 120;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .boss-tree-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .tree-tier-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .tree-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .tree-row.final-row {
+      max-width: 380px;
+      margin: 0 auto;
+      grid-template-columns: 1fr;
+    }
+
+    .tree-connector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 28px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      position: relative;
+    }
+
+    .tree-connector::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+      transform: translateX(-50%);
+    }
+
+    .tree-connector.unlocked::before {
+      background: var(--accent);
+    }
+
+    .tree-node {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform 0.14s ease, border-color 0.15s ease;
+    }
+
+    .tree-node:hover { transform: translateY(-2px); }
+
+    .tree-node.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 25%, transparent);
+    }
+
+    .tree-node.defeated {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    }
+
+    .tree-node.locked {
+      opacity: 0.65;
+      border-style: dashed;
+    }
+
+    .tree-node-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tree-node-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .tree-node-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .tree-node-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      margin: 0;
+    }
+
+    .tree-node-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tree-node-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pkmn-stage {
+      position: relative;
+      background:
+        radial-gradient(ellipse at 74% 38%, color-mix(in srgb, var(--danger) 18%, transparent), transparent 46%),
+        radial-gradient(ellipse at 26% 78%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 48%),
+        linear-gradient(180deg, color-mix(in srgb, var(--surface) 75%, #020617) 0%, #091322 58%, #0c1b18 100%);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 18px;
+      margin: 14px 0 14px;
+      overflow: hidden;
+      min-height: 310px;
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pkmn-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .pkmn-row {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .pkmn-stage { min-height: 0; }
+      .pkmn-row { grid-template-columns: 1fr; text-align: center; }
+    }
+
+    .pkmn-hud {
+      background: color-mix(in srgb, var(--surface) 92%, black);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 14px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      position: relative;
+    }
+
+    .pkmn-hud.boss-hud { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+    .pkmn-hud.player-hud { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+    .pkmn-sprite-zone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 132px;
+      padding-bottom: 10px;
+    }
+
+    .pkmn-platform {
+      width: 170px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 32%, #1e293b), #0b1220 75%);
+      border: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+      margin-top: -12px;
+      z-index: 1;
+    }
+
+    .pkmn-platform.boss-plat {
+      background: radial-gradient(ellipse at center, color-mix(in srgb, var(--danger) 35%, #1e293b), #0b1220 75%);
+      border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    }
+
+    .pkmn-sprite-frame {
+      position: relative;
+      z-index: 2;
+      width: 126px;
+      height: 126px;
+      display: grid;
+      place-items: center;
+      animation: pkmnIdleFloat 2.8s ease-in-out infinite;
+    }
+
+    .pkmn-sprite-frame.boss-idle {
+      animation: pkmnIdleFloat 3.1s ease-in-out infinite reverse;
+    }
+
+    .pkmn-sprite-img {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 2.5px solid var(--border);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.52);
+      background: var(--surface-2);
+    }
+
+    .pkmn-sprite-img.boss-img { border-color: color-mix(in srgb, var(--danger) 65%, white 10%); }
+    .pkmn-sprite-img.player-img { border-color: color-mix(in srgb, var(--accent) 70%, white 10%); }
+
+    .pkmn-sprite-fallback {
+      width: 114px;
+      height: 114px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      font-size: 3.1rem;
+      background: var(--surface);
+      border: 2.5px solid var(--border);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.48);
+    }
+
+    .pkmn-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255,255,255,0.85), rgba(250,204,21,0.35), transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .pkmn-flash.play { animation: pkmnImpactFlash 0.34s ease; }
+
+    @keyframes pkmnIdleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes pkmnDashToBoss {
+      0% { transform: translate(0, 0) scale(1); }
+      35% { transform: translate(78px, -38px) scale(1.16) rotate(4deg); }
+      55% { transform: translate(62px, -28px) scale(1.12); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes pkmnDashToPlayer {
+      0% { transform: translate(0, 0) scale(1); }
+      35% { transform: translate(-78px, 38px) scale(1.16) rotate(-4deg); }
+      55% { transform: translate(-62px, 28px) scale(1.12); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+
+    @keyframes pkmnHitBlink {
+      0%, 100% { transform: translateX(0); filter: brightness(1); opacity: 1; }
+      15% { transform: translateX(-10px); filter: brightness(2.6) saturate(0.2); opacity: 0.45; }
+      30% { transform: translateX(10px); filter: brightness(1.8); opacity: 1; }
+      45% { transform: translateX(-7px); filter: brightness(2.4); opacity: 0.5; }
+      65% { transform: translateX(6px); filter: brightness(1.4); opacity: 1; }
+    }
+
+    @keyframes pkmnImpactFlash {
+      0% { opacity: 0; }
+      30% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+
+    .anim-pkmn-dash-boss { animation: pkmnDashToBoss 0.46s cubic-bezier(.22,.8,.36,1) !important; }
+    .anim-pkmn-dash-player { animation: pkmnDashToPlayer 0.46s cubic-bezier(.22,.8,.36,1) !important; }
+    .anim-pkmn-hit { animation: pkmnHitBlink 0.5s ease !important; }
+
+    @keyframes victoryBannerPop {
+      0% { opacity: 0; transform: translateY(16px) scale(0.94); }
+      65% { opacity: 1; transform: translateY(-3px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes spriteCelebrate {
+      0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 transparent); }
+      25% { transform: translateY(-14px) scale(1.1) rotate(-4deg); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 70%, transparent)); }
+      50% { transform: translateY(-4px) scale(1.06) rotate(4deg); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 80%, transparent)); }
+      75% { transform: translateY(-12px) scale(1.09) rotate(-2deg); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 70%, transparent)); }
+    }
+
+    @keyframes bossDefeatedFall {
+      0% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); filter: grayscale(0); }
+      100% { opacity: 0.25; transform: translateY(18px) scale(0.84) rotate(-8deg); filter: grayscale(0.95); }
+    }
+
+    @keyframes confettiSpark {
+      0% { opacity: 0; transform: translateY(8px) scale(0.4) rotate(0deg); }
+      35% { opacity: 1; transform: translateY(-18px) scale(1.15) rotate(90deg); }
+      100% { opacity: 0; transform: translateY(-46px) scale(0.6) rotate(220deg); }
+    }
+
+    .anim-victory-sprite { animation: spriteCelebrate 1.15s ease-in-out infinite !important; }
+    .anim-boss-ko { animation: bossDefeatedFall 0.75s ease forwards !important; }
+
+    .victory-sparks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      overflow: hidden;
+    }
+
+    .victory-spark {
+      position: absolute;
+      font-size: 1.15rem;
+      animation: confettiSpark 1.4s ease-out infinite;
+    }
+
+    .battle-outcome-banner {
+      margin-top: 14px;
+      padding: 15px 16px;
+      border-radius: 14px;
+      border: 1.5px solid var(--accent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface-2)), color-mix(in srgb, var(--gold) 14%, var(--surface-2)));
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      animation: victoryBannerPop 0.42s cubic-bezier(.22,.85,.36,1) both;
+      display: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .battle-outcome-banner.show { display: block; }
+
+    .battle-outcome-banner.defeat {
+      border-color: color-mix(in srgb, var(--danger) 75%, white 10%);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--danger) 22%, var(--surface-2)), var(--surface-2));
+    }
+
+    .battle-outcome-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      z-index: 9;
+    }
+
+    .battle-outcome-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .battle-outcome-rewards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      position: relative;
+      z-index: 9;
+    }
+
+    .plunder-banner {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--purple) 18%, var(--surface-2)), color-mix(in srgb, var(--accent-2) 12%, var(--surface-2)));
+      border: 1px solid color-mix(in srgb, var(--purple) 40%, var(--border));
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .potion-bag-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .potion-bag-box {
+      margin-top: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .potion-bag-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .potion-use-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .slot-mini-actions {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .slot-mini-btn {
+      padding: 3px 7px;
+      font-size: 0.7rem;
+      border-radius: 7px;
+    }
+
+    .plunder-potion-effects {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .plunder-lore {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--text);
+      opacity: 0.88;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body data-theme="default">
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-logo">QL</div>
+        <div>
+          <h1 id="ui-app-title">QuestLine — Story RPG</h1>
+          <p id="ui-app-subtitle">Doelen, uitrusting en eindbaas-gevechten in jouw eigen verhaal</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="mode-pill" id="cloud-status-pill" title="Cloud-opslag status">
+          <span class="dot" id="cloud-dot" style="background: var(--muted);"></span>
+          <span id="cloud-label">Lokaal</span>
+        </div>
+        <div class="mode-pill">
+          <span class="dot" id="mode-dot"></span>
+          <span id="mode-label">Jongere-modus</span>
+        </div>
+        <button id="toggle-mode-btn" class="gold">Begeleider-modus</button>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <aside>
+        <div class="card" id="character-card">
+          <div class="player-name-row">
+            <div>
+              <h2 class="player-name" id="player-name-display">Speler</h2>
+              <span class="badge" id="player-title-display">Nieuwkomer</span>
+            </div>
+            <span class="badge cyan" id="player-level-badge">Level 1</span>
+          </div>
+
+          <div class="hero-stage">
+            <div class="hero-avatar-wrap" id="hero-avatar-wrap"></div>
+          </div>
+
+          <div style="margin-bottom: 6px; display: flex; justify-content: space-between; font-size: 0.82rem;">
+            <span class="muted" id="ui-xp-label">Ervaring (XP)</span>
+            <strong id="xp-text">0 / 100 XP</strong>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="xp-bar" style="width: 0%"></div>
+          </div>
+
+          <div class="wallet-row">
+            <div class="wallet-box">
+              <div class="label" id="ui-credits-label">Credits</div>
+              <div class="val" id="credits-val" style="color: var(--gold);">0</div>
+            </div>
+            <div class="wallet-box">
+              <div class="label" id="ui-charges-label">Speciale aanvallen</div>
+              <div class="val" id="charges-val" style="color: var(--accent-2);">1</div>
+            </div>
+          </div>
+
+          <h3 style="margin-top: 14px;" id="ui-stats-heading">Statistieken</h3>
+          <div class="stats-grid" id="stats-grid"></div>
+
+          <h3 style="margin-top: 14px;" id="ui-equipped-heading">Uitgeruste Gear</h3>
+          <div class="equipped-slots" id="equipped-slots"></div>
+        </div>
+      </aside>
+
+      <main>
+        <!-- Volgorde: Quests -> Verhaal -> Eindbaas -> Gear & Shop -> Beloningen (+ Plundertochten & Begeleider) -->
+        <div class="tabs" id="main-tabs">
+          <button class="active-tab" data-tab="quests" id="tab-btn-quests">Quests</button>
+          <button data-tab="story" id="tab-btn-story">Verhaal</button>
+          <button data-tab="boss" id="tab-btn-boss">Eindbaas</button>
+          <button data-tab="gear" id="tab-btn-gear">Gear &amp; Shop</button>
+          <button data-tab="rewards" id="tab-btn-rewards">Beloningen</button>
+          <button data-tab="plunder" id="tab-btn-plunder">Plundertochten</button>
+          <button data-tab="coach" id="tab-btn-coach" style="display:none;">Begeleider</button>
+        </div>
+
+        <!-- Tab Quests -->
+        <section class="card tab-panel" id="panel-quests">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+            <div>
+              <h2 style="margin:0;" id="ui-quests-heading">Actieve Quests</h2>
+              <p class="muted" style="margin:2px 0 0;" id="ui-quests-sub">Rond doelen af voor XP, Credits en ladingen voor je Speciale aanval.</p>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="filter-btn active-tab" data-filter="all">Alles</button>
+              <button class="filter-btn" data-filter="dagelijks">Dagelijks</button>
+              <button class="filter-btn" data-filter="wekelijks">Wekelijks</button>
+              <button class="filter-btn" data-filter="mijlpaal">Mijlpaal</button>
+            </div>
+          </div>
+          <div class="list-stack" id="quests-list"></div>
+        </section>
+
+        <!-- Tab Verhaal & Baas-stamboom -->
+        <section class="card tab-panel" id="panel-story" style="display:none;">
+          <div class="story-banner">
+            <span class="badge cyan" id="story-chapter-tag">Hoofdstuk 1</span>
+            <h2 style="margin:8px 0 6px;" id="story-title-display">De Eerste Stap</h2>
+            <p id="story-text-display" style="margin:0;"></p>
+          </div>
+
+          <div class="boss-tree-wrap">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+              <div>
+                <h3 style="margin:0;">Stamboom van Bazen</h3>
+                <p class="muted" style="margin:2px 0 0;" id="boss-tree-progress-text">Versla de kleinere bazen om de grote eindbaas vrij te spelen.</p>
+              </div>
+              <span class="badge cyan" id="boss-tree-badge">0 / 3 verslagen</span>
+            </div>
+
+            <div class="tree-tier-label">Tussenbazen (stap voor stap verslaan)</div>
+            <div class="tree-row" id="boss-tree-minibosses"></div>
+
+            <div class="tree-connector" id="boss-tree-connector"></div>
+
+            <div class="tree-tier-label">Grote Eindbaas</div>
+            <div class="tree-row final-row" id="boss-tree-finalboss"></div>
+          </div>
+
+          <h3 id="ui-log-heading">Logboek</h3>
+          <div class="list-stack" id="story-log-list"></div>
+        </section>
+
+        <!-- Tab Eindbaas -->
+        <section class="card tab-panel" id="panel-boss" style="display:none;">
+          <div class="arena" id="battle-arena">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <span class="badge" id="boss-chapter-badge">Hoofdstuk 1</span>
+                <h2 style="margin:6px 0 2px;" id="boss-name-display">De Tijdvreter</h2>
+                <p class="muted" style="margin:0;" id="boss-desc-display">Probeert ritme en focus te verstoren. Versla hem met voltooide quests, plundertochten en sterke gear!</p>
+              </div>
+              <button id="regroup-btn" class="primary" style="display:none;">Hergroeperen (Nieuwe ronde)</button>
+            </div>
+
+            <div class="pkmn-stage" id="pkmn-stage">
+              <div class="pkmn-flash" id="pkmn-flash"></div>
+
+              <div class="pkmn-row">
+                <div class="pkmn-hud boss-hud" id="boss-fighter-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong id="battle-boss-name">De Tijdvreter</strong>
+                    <span id="boss-hp-text" style="font-size:0.84rem; font-weight:700;">120 / 120 HP</span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill hp-boss" id="boss-hp-bar" style="width:100%"></div>
+                  </div>
+                  <div class="muted" style="margin-top:6px; font-size:0.78rem;" id="boss-reward-preview">Beloning bij winst: +80 XP &amp; +50 Credits</div>
+                </div>
+
+                <div class="pkmn-sprite-zone">
+                  <div class="pkmn-sprite-frame boss-idle" id="boss-sprite-frame">
+                    <img class="pkmn-sprite-img boss-img" id="boss-photo" alt="" hidden />
+                    <div class="pkmn-sprite-fallback" id="boss-sprite-fallback">👹</div>
+                  </div>
+                  <div class="pkmn-platform boss-plat"></div>
+                </div>
+              </div>
+
+              <div class="pkmn-row">
+                <div class="pkmn-sprite-zone">
+                  <div class="pkmn-sprite-frame" id="player-sprite-frame">
+                    <img class="pkmn-sprite-img player-img" id="battle-player-photo" alt="" hidden />
+                    <div class="pkmn-sprite-fallback" id="player-sprite-fallback">🧑‍🚀</div>
+                  </div>
+                  <div class="pkmn-platform"></div>
+                </div>
+
+                <div class="pkmn-hud player-hud" id="player-fighter-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong id="battle-player-name">Speler</strong>
+                    <span id="player-hp-text" style="font-size:0.84rem; font-weight:700;">100 / 100 HP</span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill hp-player" id="player-hp-bar" style="width:100%"></div>
+                  </div>
+                  <div class="muted" style="margin-top:6px; font-size:0.78rem;" id="shield-status-text">Schild: inactief</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="moves-grid" id="moves-grid"></div>
+            <div class="potion-bag-box" id="battle-potion-box">
+              <div class="potion-bag-title">
+                <span>Elixers &amp; Potions in Gevecht</span>
+                <span id="battle-potion-limit-label">Max 1 per soort per gevecht</span>
+              </div>
+              <div class="potion-bag-bar" id="battle-potion-bar"></div>
+            </div>
+            <div class="battle-outcome-banner" id="battle-outcome-banner" role="status" aria-live="polite">
+              <div class="victory-sparks" id="victory-sparks"></div>
+              <div class="battle-outcome-top">
+                <div>
+                  <h3 class="battle-outcome-title" id="outcome-title">Gevecht voltooid!</h3>
+                  <p class="muted" id="outcome-sub" style="margin:3px 0 0;"></p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;" id="outcome-actions"></div>
+              </div>
+              <div class="battle-outcome-rewards" id="outcome-rewards"></div>
+            </div>
+            <div class="battle-log" id="battle-log"></div>
+          </div>
+        </section>
+
+        <!-- Tab Gear & Shop -->
+        <section class="card tab-panel" id="panel-gear" style="display:none;">
+          <h2 id="ui-gear-heading">Gear &amp; Wapens</h2>
+          <p class="muted" id="ui-gear-sub">Koop en rust uitrusting uit om je statistieken te verhogen.</p>
+          <div class="list-stack" id="gear-list"></div>
+        </section>
+
+        <!-- Tab Beloningen -->
+        <section class="card tab-panel" id="panel-rewards" style="display:none;">
+          <h2 id="ui-rewards-heading">Beloningenshop</h2>
+          <p class="muted" id="ui-rewards-sub">Wissel verdiende Credits in voor beloningen of titels.</p>
+          <div class="list-stack" id="rewards-list"></div>
+        </section>
+
+        <!-- Tab Plundertochten (inclusief Speciale aanval buit & potions) -->
+        <section class="card tab-panel" id="panel-plunder" style="display:none;">
+          <div class="plunder-banner">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <span class="badge" style="background:color-mix(in srgb, var(--purple) 22%, transparent); color:#d8b4fe; border-color:color-mix(in srgb, var(--purple) 45%, transparent);">Gevechtsvoorraad &amp; Speciale Aanval</span>
+                <h2 style="margin:6px 0 2px;">Plundertochten</h2>
+                <p class="muted" style="margin:0;">Hier valt <strong>geen XP of eindbeloning</strong> te verdienen — alleen gevechtspotions en ladingen voor je <strong>Speciale aanval</strong>.</p>
+              </div>
+              <span class="badge cyan" id="plunder-charges-badge">Plunder-ladingen: 0</span>
+            </div>
+            <div class="plunder-potion-effects" id="plunder-potion-effects"></div>
+          </div>
+
+          <h3>Plundertochten starten</h3>
+          <div class="list-stack" id="plunder-runs-list"></div>
+        </section>
+
+        <!-- Tab Begeleider-modus -->
+        <section class="card tab-panel" id="panel-coach" style="display:none;">
+          <h2>Begeleider-instellingen</h2>
+          <p class="muted">Beheer quests, beloningen, gear met foto's, verhaal, pincode en taal.</p>
+
+          <details class="subpanel" open>
+            <summary>Karakter &amp; Beveiliging (Pincode)</summary>
+            <div class="form-grid">
+              <div>
+                <label for="coach-player-name">Naam speler</label>
+                <input type="text" id="coach-player-name" />
+              </div>
+              <div>
+                <label for="coach-pin-input">Begeleiderspincode</label>
+                <input type="text" id="coach-pin-input" maxlength="12" />
+              </div>
+              <div>
+                <label for="coach-avatar-url">Eigen karakterfoto (URL)</label>
+                <input type="text" id="coach-avatar-url" placeholder="https://..." />
+              </div>
+              <div>
+                <label for="coach-avatar-file">Of upload karakterfoto</label>
+                <input type="file" id="coach-avatar-file" accept="image/*" />
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="primary" id="save-player-btn">Karakter &amp; Pincode opslaan</button>
+              <button id="clear-avatar-btn">Gebruik standaard SVG-held</button>
+            </div>
+          </details>
+
+          <details class="subpanel" open>
+            <summary>Nieuwe Quest aanmaken</summary>
+            <div class="form-grid">
+              <div>
+                <label for="new-quest-title">Titel</label>
+                <input type="text" id="new-quest-title" placeholder="Bijv. Op tijd beginnen" />
+              </div>
+              <div>
+                <label for="new-quest-type">Type</label>
+                <select id="new-quest-type">
+                  <option value="dagelijks">Dagelijks</option>
+                  <option value="wekelijks">Wekelijks</option>
+                  <option value="mijlpaal">Mijlpaal</option>
+                </select>
+              </div>
+              <div>
+                <label for="new-quest-xp">XP</label>
+                <input type="number" id="new-quest-xp" value="25" min="0" />
+              </div>
+              <div>
+                <label for="new-quest-credits">Credits</label>
+                <input type="number" id="new-quest-credits" value="15" min="0" />
+              </div>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label for="new-quest-desc">Beschrijving</label>
+              <input type="text" id="new-quest-desc" placeholder="Korte uitleg van het doel" />
+            </div>
+            <button class="primary" id="add-quest-btn">+ Quest toevoegen</button>
+          </details>
+
+          <details class="subpanel">
+            <summary>Nieuwe Gear / Wapen toevoegen &amp; Foto's beheren</summary>
+            <div class="form-grid">
+              <div>
+                <label for="new-gear-name">Naam</label>
+                <input type="text" id="new-gear-name" placeholder="Bijv. Kristallen Staf" />
+              </div>
+              <div>
+                <label for="new-gear-slot">Slot</label>
+                <select id="new-gear-slot">
+                  <option value="weapon">Wapen</option>
+                  <option value="head">Hoofddeksel</option>
+                  <option value="armor">Outfit</option>
+                  <option value="shield">Schild/Accessoire</option>
+                </select>
+              </div>
+              <div>
+                <label for="new-gear-cost">Prijs (Credits)</label>
+                <input type="number" id="new-gear-cost" value="35" min="0" />
+              </div>
+              <div>
+                <label for="new-gear-img-url">Foto URL (optioneel)</label>
+                <input type="text" id="new-gear-img-url" placeholder="https://..." />
+              </div>
+              <div>
+                <label for="new-gear-img-file">Of upload foto vanaf apparaat</label>
+                <input type="file" id="new-gear-img-file" accept="image/*" />
+              </div>
+            </div>
+            <div id="new-gear-preview-wrap" style="display:none; align-items:center; gap:10px; margin-bottom:10px;">
+              <img id="new-gear-preview-img" class="gear-thumb" alt="Voorbeeld nieuwe gear" />
+              <span class="muted">Geselecteerde foto voor nieuw item</span>
+            </div>
+            <div class="form-grid">
+              <div><label for="new-gear-str">+ Kracht (STR)</label><input type="number" id="new-gear-str" value="2" /></div>
+              <div><label for="new-gear-dmg">+ Damage (DMG)</label><input type="number" id="new-gear-dmg" value="4" /></div>
+              <div><label for="new-gear-def">+ Defense (DEF)</label><input type="number" id="new-gear-def" value="2" /></div>
+              <div><label for="new-gear-spd">+ Snelheid (SPD)</label><input type="number" id="new-gear-spd" value="1" /></div>
+              <div><label for="new-gear-foc">+ Focus (FOC)</label><input type="number" id="new-gear-foc" value="2" /></div>
+            </div>
+            <button class="primary" id="add-gear-btn">+ Gear toevoegen</button>
+            <div id="coach-gear-manager" class="list-stack" style="margin-top:12px;"></div>
+          </details>
+
+          <details class="subpanel">
+            <summary>Plundertochten &amp; Gevechtspotions beheren</summary>
+            <div class="form-grid">
+              <div>
+                <label for="new-plunder-title">Naam plundertocht</label>
+                <input type="text" id="new-plunder-title" placeholder="Bijv. Verborgen Archief" />
+              </div>
+              <div>
+                <label for="new-plunder-potion">Buit-potion (0 XP)</label>
+                <select id="new-plunder-potion">
+                  <option value="pot-hp">Health Elixer (+HP)</option>
+                  <option value="pot-spd">Snelheidsdrank (+SPD)</option>
+                  <option value="pot-def">Pantserdrank (+DEF)</option>
+                  <option value="pot-dmg">Kracht- &amp; Damage-drank (+DMG)</option>
+                  <option value="pot-foc">Focus-drank (+FOC)</option>
+                </select>
+              </div>
+              <div>
+                <label for="new-plunder-special">+ Speciale aanval ladingen</label>
+                <input type="number" id="new-plunder-special" value="1" min="0" max="5" />
+              </div>
+              <div>
+                <label for="new-plunder-desc">Korte omschrijving</label>
+                <input type="text" id="new-plunder-desc" placeholder="Wat ga je doorzoeken?" />
+              </div>
+              <div>
+                <label for="new-plunder-story">Verhaaltekst bij plundertocht</label>
+                <input type="text" id="new-plunder-story" placeholder="Sfeervol stukje verhaal..." />
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <button class="primary" id="add-plunder-btn">+ Plundertocht toevoegen</button>
+              <button id="reset-plunder-potion-limits-btn">Reset plunder- &amp; potionlimieten</button>
+            </div>
+            <div id="coach-potions-manager" class="list-stack"></div>
+          </details>
+
+          <details class="subpanel">
+            <summary>Beloningenshop beheren</summary>
+            <div class="form-grid">
+              <div>
+                <label for="new-reward-title">Beloning</label>
+                <input type="text" id="new-reward-title" placeholder="Bijv. Samen iets leuks doen" />
+              </div>
+              <div>
+                <label for="new-reward-cost">Kosten (Credits)</label>
+                <input type="number" id="new-reward-cost" value="35" min="1" />
+              </div>
+              <div>
+                <label for="new-reward-badge">Titel (optioneel)</label>
+                <input type="text" id="new-reward-badge" placeholder="Bijv. Doorzetter" />
+              </div>
+            </div>
+            <button class="gold" id="add-reward-btn">+ Beloning toevoegen</button>
+          </details>
+
+          <details class="subpanel">
+            <summary>Thema, Verhaal, Eindbaas &amp; Stamboom van Bazen</summary>
+            <div class="form-grid">
+              <div>
+                <label for="coach-theme">Kleurenthema</label>
+                <select id="coach-theme">
+                  <option value="default">Standaard (Donkerblauw / Emerald)</option>
+                  <option value="urban">Urban / Neon</option>
+                  <option value="fantasy">Fantasy / Goud</option>
+                  <option value="scifi">Sci-Fi / Blauw</option>
+                </select>
+              </div>
+              <div>
+                <label for="coach-chapter">Hoofdstuk</label>
+                <input type="text" id="coach-chapter" />
+              </div>
+              <div>
+                <label for="coach-story-title">Verhaaltitel</label>
+                <input type="text" id="coach-story-title" />
+              </div>
+              <div>
+                <label for="coach-boss-name">Naam eindbaas</label>
+                <input type="text" id="coach-boss-name" />
+              </div>
+              <div>
+                <label for="coach-boss-hp">Max HP eindbaas</label>
+                <input type="number" id="coach-boss-hp" min="20" />
+              </div>
+              <div>
+                <label for="coach-boss-img-url">Foto eindbaas (URL)</label>
+                <input type="text" id="coach-boss-img-url" placeholder="https://..." />
+              </div>
+              <div>
+                <label for="coach-boss-img-file">Of upload foto eindbaas</label>
+                <input type="file" id="coach-boss-img-file" accept="image/*" />
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+              <img id="coach-boss-img-preview" class="boss-photo-preview" alt="Voorbeeld eindbaas" hidden />
+              <button id="clear-boss-img-btn" style="display:none;">Wis foto eindbaas</button>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label for="coach-story-text">Verhaaltekst</label>
+              <textarea id="coach-story-text"></textarea>
+            </div>
+            <button class="primary" id="save-story-btn">Verhaal &amp; Eindbaas opslaan</button>
+
+            <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+              <h4 style="margin:0 0 8px; font-size:0.95rem;">Tussenbazen in de stamboom toevoegen / beheren</h4>
+              <div class="form-grid">
+                <div>
+                  <label for="new-mb-name">Naam tussenbaas</label>
+                  <input type="text" id="new-mb-name" placeholder="Bijv. De Twijfelgeest" />
+                </div>
+                <div>
+                  <label for="new-mb-hp">Max HP</label>
+                  <input type="number" id="new-mb-hp" value="65" min="20" />
+                </div>
+                <div>
+                  <label for="new-mb-atk">Aanvalskracht (ATK)</label>
+                  <input type="number" id="new-mb-atk" value="9" min="2" />
+                </div>
+                <div>
+                  <label for="new-mb-unlock-lvl">Vereist Speler-level (0 = direct)</label>
+                  <input type="number" id="new-mb-unlock-lvl" value="1" min="0" />
+                </div>
+                <div>
+                  <label for="new-mb-xp">XP-beloning</label>
+                  <input type="number" id="new-mb-xp" value="40" min="0" />
+                </div>
+                <div>
+                  <label for="new-mb-credits">Credits-beloning</label>
+                  <input type="number" id="new-mb-credits" value="25" min="0" />
+                </div>
+                <div>
+                  <label for="new-mb-img-url">Afbeelding URL (optioneel)</label>
+                  <input type="text" id="new-mb-img-url" placeholder="https://..." />
+                </div>
+                <div>
+                  <label for="new-mb-img-file">Of upload afbeelding vanaf apparaat</label>
+                  <input type="file" id="new-mb-img-file" accept="image/*" />
+                </div>
+              </div>
+              <div id="new-mb-preview-wrap" style="display:none; align-items:center; gap:10px; margin-bottom:10px;">
+                <img id="new-mb-preview-img" class="tree-node-thumb" alt="Voorbeeld tussenbaas" />
+                <span class="muted">Geselecteerde afbeelding voor nieuwe tussenbaas</span>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label for="new-mb-desc">Korte beschrijving</label>
+                <input type="text" id="new-mb-desc" placeholder="Waar staat deze tussenbaas voor?" />
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                <button class="primary" id="add-miniboss-btn">+ Tussenbaas toevoegen</button>
+                <button id="clear-new-mb-img-btn">Wis afbeeldingkeuze</button>
+              </div>
+              <div id="coach-miniboss-manager" class="list-stack"></div>
+            </div>
+          </details>
+
+          <details class="subpanel">
+            <summary>Taal &amp; Teksten aanpassen</summary>
+            <div class="form-grid" id="lang-editor-grid" data-built="0"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+              <button class="primary" id="save-lang-btn">Teksten opslaan</button>
+              <button id="reset-lang-btn">Standaardteksten herstellen</button>
+            </div>
+          </details>
+
+          <details class="subpanel">
+            <summary>Back-up (JSON Export / Import) &amp; Reset</summary>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button id="export-json-btn">Exporteer JSON</button>
+              <label class="btn" style="margin:0; cursor:pointer;">
+                Importeer JSON
+                <input type="file" id="import-json-file" accept=".json,application/json" style="display:none;" />
+              </label>
+              <button class="danger" id="reset-all-btn">Alles resetten</button>
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pin-modal">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">Begeleider-pincode</h3>
+      <p class="muted" id="pin-hint">Voer de pincode in om de begeleider-modus te openen (standaard: 1234).</p>
+      <div style="margin:12px 0;">
+        <label for="pin-input">Pincode</label>
+        <input type="password" id="pin-input" autocomplete="off" placeholder="••••" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="pin-cancel-btn">Annuleren</button>
+        <button class="primary" id="pin-submit-btn">Ontgrendelen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const BASE_STORAGE_KEY = 'questline_story_rpg_v2026';
+
+    const SUPABASE_URL = 'https://suciaimdfjrqhomrjfkr.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gbtdgnJT3lC3ptHL5hCLIg_ff4j16Bz';
+    const SUPABASE_BUCKET = 'questline-images';
+    const SESSION_ID = (new URLSearchParams(window.location.search).get('sessie') || 'default').trim() || 'default';
+    const STORAGE_KEY = `${BASE_STORAGE_KEY}__${encodeURIComponent(SESSION_ID)}`;
+    const sbClient = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+    let cloudSaveTimer = null;
+
+    function setCloudStatus(text, color) {
+      const lbl = document.getElementById('cloud-label');
+      const dot = document.getElementById('cloud-dot');
+      if (lbl) lbl.textContent = text;
+      if (dot && color) dot.style.background = color;
+    }
+
+    async function uploadImageToSupabase(fileOrDataUrl, folder = 'uploads') {
+      if (!sbClient) return typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '';
+      try {
+        let blob;
+        if (typeof fileOrDataUrl === 'string' && fileOrDataUrl.startsWith('data:')) {
+          const res = await fetch(fileOrDataUrl);
+          blob = await res.blob();
+        } else if (fileOrDataUrl instanceof Blob) {
+          blob = fileOrDataUrl;
+        } else {
+          return typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '';
+        }
+        const safeSession = SESSION_ID.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const ext = (blob.type && blob.type.includes('png')) ? 'png' : 'webp';
+        const path = `${safeSession}/${folder}-${Date.now()}.${ext}`;
+        const { error } = await sbClient.storage.from(SUPABASE_BUCKET).upload(path, blob, {
+          contentType: blob.type || 'image/webp',
+          upsert: true
+        });
+        if (error) {
+          console.warn('Supabase upload fout:', error.message);
+          return typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '';
+        }
+        const { data } = sbClient.storage.from(SUPABASE_BUCKET).getPublicUrl(path);
+        return (data && data.publicUrl) ? data.publicUrl : (typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '');
+      } catch (err) {
+        console.warn('Kon niet uploaden naar Supabase Storage:', err);
+        return typeof fileOrDataUrl === 'string' ? fileOrDataUrl : '';
+      }
+    }
+
+    const DEFAULT_TEXTS = {
+      appTitle: 'QuestLine — Story RPG',
+      appSubtitle: 'Doelen, uitrusting en eindbaas-gevechten in jouw eigen verhaal',
+      xpLabel: 'Ervaring (XP)',
+      creditsLabel: 'Credits',
+      chargesLabel: 'Speciale aanvallen',
+      statsHeading: 'Statistieken',
+      equippedHeading: 'Uitgeruste Gear',
+      tabQuests: 'Quests',
+      tabStory: 'Verhaal',
+      tabBoss: 'Eindbaas',
+      tabGear: 'Gear & Shop',
+      tabRewards: 'Beloningen',
+      questsHeading: 'Actieve Quests',
+      questsSub: 'Rond doelen af voor XP, Credits en ladingen voor je Speciale aanval.',
+      gearHeading: 'Gear & Wapens',
+      gearSub: 'Koop en rust uitrusting uit om je statistieken te verhogen.',
+      rewardsHeading: 'Beloningenshop',
+      rewardsSub: 'Wissel verdiende Credits in voor beloningen of titels.',
+      logHeading: 'Logboek',
+      statStr: 'Kracht (STR)',
+      statDmg: 'Damage (DMG)',
+      statDef: 'Defense (DEF)',
+      statSpd: 'Snelheid (SPD)',
+      statFoc: 'Focus (FOC)',
+      move1Name: 'Volle Focus',
+      move1Desc: 'Gerichte aanval met Kracht & Damage (kans op CRIT)',
+      move2Name: 'Precisie-stoot',
+      move2Desc: 'Zware aanval versterkt door Focus',
+      move3Name: 'Schild & Rust',
+      move3Desc: 'Herstelt HP en verhoogt Defense voor deze ronde',
+      move4Name: 'Speciale aanval',
+      move4Desc: 'Gebruikt 1 Speciale aanval-lading voor extra schade'
+    };
+
+    function getDefaultState() {
+      return {
+        coachUnlocked: false,
+        coachPin: '1234',
+        theme: 'default',
+        player: {
+          name: 'Alex',
+          title: 'Nieuwkomer',
+          xp: 0,
+          level: 1,
+          credits: 45,
+          questCharges: 1,
+          avatarUrl: '',
+          hp: 100,
+          maxHp: 100,
+          shieldTurns: 0,
+          plunderCharges: 2,
+          potionsUsedInBattle: {},
+          plunderedInBossRun: {},
+          potions: { 'pot-hp': 1, 'pot-spd': 1, 'pot-def': 1, 'pot-dmg': 1, 'pot-foc': 1 },
+          battleBuffs: { hpBoost: 0, spd: 0, def: 0, dmg: 0, foc: 0 },
+          baseStats: { str: 10, dmg: 12, def: 8, spd: 8, foc: 8 },
+          equipped: { head: null, armor: null, weapon: 'w-starter', shield: null },
+          inventory: ['w-starter']
+        },
+        activeBossId: 'mb1',
+        battleOutcome: null,
+        miniBosses: [
+          {
+            id: 'mb1',
+            name: 'De Uitsteller',
+            desc: 'Fluistert dat je het ook morgen kunt doen.',
+            image: '',
+            unlockLevel: 1,
+            hp: 60,
+            maxHp: 60,
+            atk: 8,
+            rewardXp: 35,
+            rewardCredits: 25,
+            defeated: false
+          },
+          {
+            id: 'mb2',
+            name: 'De Afleider',
+            desc: 'Haalt je steeds uit je focus en ritme.',
+            image: '',
+            unlockLevel: 2,
+            hp: 75,
+            maxHp: 75,
+            atk: 10,
+            rewardXp: 45,
+            rewardCredits: 30,
+            defeated: false
+          },
+          {
+            id: 'mb3',
+            name: 'De Twijfelaar',
+            desc: 'Laat je twijfelen aan je eigen stappen.',
+            image: '',
+            unlockLevel: 3,
+            hp: 90,
+            maxHp: 90,
+            atk: 12,
+            rewardXp: 55,
+            rewardCredits: 35,
+            defeated: false
+          }
+        ],
+        boss: {
+          name: 'De Tijdvreter',
+          desc: 'Probeert ritme en focus te verstoren. Versla eerst de tussenbazen om hem vrij te spelen!',
+          image: '',
+          hp: 120,
+          maxHp: 120,
+          atk: 14,
+          rewardXp: 80,
+          rewardCredits: 50,
+          defeatedCount: 0
+        },
+        story: {
+          chapter: 'Hoofdstuk 1',
+          title: 'De Eerste Stap',
+          text: 'Je begint aan een nieuw traject. Met elke quest die je afrondt bouw je aan je eigen ritme, je uitrusting en de kracht om de eindbaas te verslaan.'
+        },
+        quests: [
+          { id: 'q1', title: 'Op tijd aanwezig', desc: 'Start op het afgesproken tijdstip met je werk of afspraak.', type: 'dagelijks', xp: 25, credits: 15, status: 'open' },
+          { id: 'q2', title: 'Werkplek netjes afronden', desc: 'Ruim je spullen op en koppel kort terug hoe het ging.', type: 'dagelijks', xp: 20, credits: 15, status: 'open' },
+          { id: 'q3', title: 'Weekritme vasthouden', desc: 'Houd deze week je afspraken en ritme vol.', type: 'wekelijks', xp: 60, credits: 35, status: 'open' },
+          { id: 'q4', title: 'Nieuwe vaardigheid proberen', desc: 'Pak een taak of stap op die je nog niet eerder deed.', type: 'mijlpaal', xp: 85, credits: 50, status: 'open' }
+        ],
+        gear: [
+          { id: 'w-starter', name: 'Stalen Sleutel-Zwaard', slot: 'weapon', cost: 0, image: '', stats: { str: 2, dmg: 4, def: 0, spd: 1, foc: 1 } },
+          { id: 'h-cap', name: 'Focus-Cap', slot: 'head', cost: 30, image: '', stats: { str: 1, dmg: 1, def: 2, spd: 2, foc: 4 } },
+          { id: 'a-jacket', name: 'Versterkte Werkjas', slot: 'armor', cost: 45, image: '', stats: { str: 3, dmg: 2, def: 6, spd: 0, foc: 2 } },
+          { id: 's-shield', name: 'Ritme-Schild', slot: 'shield', cost: 40, image: '', stats: { str: 1, dmg: 2, def: 5, spd: 1, foc: 3 } },
+          { id: 'w-blade', name: 'Vlam-Kling van Doorzetting', slot: 'weapon', cost: 75, image: '', stats: { str: 6, dmg: 10, def: 1, spd: 3, foc: 3 } }
+        ],
+        rewards: [
+          { id: 'r1', title: 'Eigen playlist of keuze-moment', cost: 30, badge: 'Sfeermaker', claimed: false },
+          { id: 'r2', title: 'Samen koffie of lunch halen', cost: 65, badge: 'Betrouwbare Schakel', claimed: false },
+          { id: 'r3', title: 'Vrije invulling van een opdracht', cost: 90, badge: 'Meester van Ritme', claimed: false }
+        ],
+        potionsCatalog: [
+          { id: 'pot-hp', name: 'Health Elixer', stat: 'hp', amount: 30, cost: 20, emoji: '🧪', image: '', desc: 'Herstelt direct +30 HP in het gevecht.' },
+          { id: 'pot-spd', name: 'Snelheidsdrank', stat: 'spd', amount: 6, cost: 20, emoji: '⚡', image: '', desc: 'Geeft +6 Snelheid (SPD) voor het huidige gevecht.' },
+          { id: 'pot-def', name: 'Pantserdrank', stat: 'def', amount: 6, cost: 20, emoji: '🛡️', image: '', desc: 'Geeft +6 Defense (DEF) voor het huidige gevecht.' },
+          { id: 'pot-dmg', name: 'Kracht- & Damage-drank', stat: 'dmg', amount: 7, cost: 25, emoji: '💥', image: '', desc: 'Geeft +7 Damage (DMG) voor het huidige gevecht.' },
+          { id: 'pot-foc', name: 'Focus-drank', stat: 'foc', amount: 6, cost: 20, emoji: '🎯', image: '', desc: 'Geeft +6 Focus (FOC) voor het huidige gevecht.' }
+        ],
+        plunderRuns: [
+          {
+            id: 'pl-1',
+            title: 'De Fluisterende Kelders',
+            desc: 'Sluip langs tikkende klokken en vergeten lades voor een potion en een lading voor je Speciale aanval.',
+            story: 'Achter een scheefgezakte kast tikt een oude zakhorloge nog zachtjes door. Tussen stofwolken en losse planken ligt een gloeiende fles én een vonk voor je Speciale aanval.',
+            potionId: 'pot-hp',
+            specialCharges: 1,
+            count: 1
+          },
+          {
+            id: 'pl-2',
+            title: 'Het Schaduwpad langs de Toren',
+            desc: 'Beweeg geruisloos langs wachtende schaduwen voor extra snelheid én een lading voor je Speciale aanval.',
+            story: 'De wind giert langs de smalle trap van de uitkijktoren. Bij de laatste trede vind je een sprankelende drank en een extra lading voor je Speciale aanval.',
+            potionId: 'pot-spd',
+            specialCharges: 1,
+            count: 1
+          },
+          {
+            id: 'pl-3',
+            title: 'De Gewelven van de Tijdvreter',
+            desc: 'Waag je in de diepe gangen voor een krachtdrank en ladingen voor je Speciale aanval.',
+            story: 'In de diepste gang knippert een koperen lantaarn op een verroeste werkbank. Je bemachtigt een krachtige drank en extra kracht voor je Speciale aanval.',
+            potionId: 'pot-dmg',
+            specialCharges: 1,
+            count: 1
+          }
+        ],
+        log: [
+          'Avontuur gestart: Hoofdstuk 1 — De Eerste Stap.'
+        ],
+        battleLog: [
+          'Een nieuwe tegenstander verschijnt. Kies een actie om het gevecht te openen!'
+        ],
+        texts: { ...DEFAULT_TEXTS }
+      };
+    }
+
+    function normalizeStateObject(parsed) {
+      const def = getDefaultState();
+      return {
+        ...def,
+        ...parsed,
+        coachUnlocked: false,
+        player: {
+          ...def.player,
+          ...(parsed.player || {}),
+          plunderedInBossRun: (parsed.player && typeof parsed.player.plunderedInBossRun === 'object' && parsed.player.plunderedInBossRun) || {},
+          potionsUsedInBattle: (parsed.player && typeof parsed.player.potionsUsedInBattle === 'object' && parsed.player.potionsUsedInBattle) || {},
+          potions: { ...def.player.potions, ...((parsed.player && parsed.player.potions) || {}) },
+          battleBuffs: { ...def.player.battleBuffs, ...((parsed.player && parsed.player.battleBuffs) || {}) },
+          baseStats: { ...def.player.baseStats, ...((parsed.player && parsed.player.baseStats) || {}) },
+          equipped: { ...def.player.equipped, ...((parsed.player && parsed.player.equipped) || {}) }
+        },
+        potionsCatalog: Array.isArray(parsed.potionsCatalog) && parsed.potionsCatalog.length ? parsed.potionsCatalog : def.potionsCatalog,
+        plunderRuns: Array.isArray(parsed.plunderRuns) && parsed.plunderRuns.length
+          ? parsed.plunderRuns.map(r => ({ ...r, specialCharges: Number.isFinite(Number(r.specialCharges)) ? Math.max(0, Number(r.specialCharges)) : 1 }))
+          : def.plunderRuns,
+        battleOutcome: parsed.battleOutcome || null,
+        activeBossId: parsed.activeBossId || (Array.isArray(parsed.miniBosses) && parsed.miniBosses.length ? (parsed.miniBosses.find(m => !m.defeated) || { id: 'final' }).id : 'final'),
+        miniBosses: Array.isArray(parsed.miniBosses)
+          ? parsed.miniBosses.map((m, idx) => ({ ...m, unlockLevel: Number.isFinite(Number(m.unlockLevel)) ? Math.max(0, Number(m.unlockLevel)) : (idx + 1) }))
+          : def.miniBosses,
+        boss: { ...def.boss, ...(parsed.boss || {}) },
+        story: { ...def.story, ...(parsed.story || {}) },
+        texts: { ...DEFAULT_TEXTS, ...(parsed.texts || {}) }
+      };
+    }
+
+    let state = loadState();
+    let activeTab = 'quests';
+    let questFilter = 'all';
+    let pendingNewGearImage = '';
+    let pendingNewMiniBossImage = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return normalizeStateObject(JSON.parse(raw));
+      } catch {
+        return getDefaultState();
+      }
+    }
+
+    async function loadStateFromCloud() {
+      if (!sbClient) return;
+      setCloudStatus('Laden...', 'var(--gold)');
+      try {
+        const { data, error } = await sbClient
+          .from('questline_saves')
+          .select('state_json')
+          .eq('id', SESSION_ID)
+          .maybeSingle();
+
+        if (error) {
+          console.warn('Supabase load fout:', error.message);
+          setCloudStatus('Offline', 'var(--muted)');
+          return;
+        }
+
+        if (data && data.state_json && typeof data.state_json === 'object') {
+          const keepCoach = state.coachUnlocked;
+          state = normalizeStateObject(data.state_json);
+          state.coachUnlocked = keepCoach;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, coachUnlocked: false }));
+          const langGrid = document.getElementById('lang-editor-grid');
+          if (langGrid) langGrid.dataset.built = '0';
+          renderAll();
+          setCloudStatus(`Cloud (${SESSION_ID})`, 'var(--accent)');
+        } else {
+          const keepCoach = state.coachUnlocked;
+          state = normalizeStateObject(getDefaultState());
+          state.coachUnlocked = keepCoach;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, coachUnlocked: false }));
+          const langGrid = document.getElementById('lang-editor-grid');
+          if (langGrid) langGrid.dataset.built = '0';
+          renderAll();
+          setCloudStatus(`Cloud (${SESSION_ID})`, 'var(--accent)');
+        }
+      } catch (err) {
+        console.warn('Supabase connectiefout:', err);
+        setCloudStatus('Offline', 'var(--muted)');
+      }
+    }
+
+    function saveState() {
+      const toSave = { ...state, coachUnlocked: false };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+
+      if (!sbClient) return;
+      setCloudStatus('Opslaan...', 'var(--gold)');
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(async () => {
+        try {
+          const { error } = await sbClient
+            .from('questline_saves')
+            .upsert({
+              id: SESSION_ID,
+              state_json: toSave,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+          if (error) {
+            console.warn('Supabase save fout:', error.message);
+            setCloudStatus('Lokaal (fout)', 'var(--danger)');
+          } else {
+            setCloudStatus(`Cloud (${SESSION_ID})`, 'var(--accent)');
+          }
+        } catch (err) {
+          console.warn('Supabase save connectiefout:', err);
+          setCloudStatus('Offline', 'var(--muted)');
+        }
+      }, 350);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function getComputedStats() {
+      const p = state.player;
+      const bonus = { str: 0, dmg: 0, def: 0, spd: 0, foc: 0 };
+      const levelBonus = (p.level - 1) * 2;
+
+      Object.values(p.equipped).forEach(itemId => {
+        if (!itemId) return;
+        const item = state.gear.find(g => g.id === itemId);
+        if (!item || !item.stats) return;
+        Object.keys(bonus).forEach(k => {
+          bonus[k] += Number(item.stats[k] || 0);
+        });
+      });
+
+      const buffs = p.battleBuffs || {};
+      const total = {};
+      Object.keys(bonus).forEach(k => {
+        total[k] = Number(p.baseStats[k] || 0) + levelBonus + bonus[k] + Number(buffs[k] || 0);
+      });
+      if (p.shieldTurns > 0) {
+        total.def += 6;
+      }
+      return { total, bonus };
+    }
+
+    function xpNeededForLevel(lvl) {
+      return 100 + (lvl - 1) * 35;
+    }
+
+    function awardXpAndCredits(xpGain, creditGain, chargeGain = 0) {
+      const p = state.player;
+      p.xp += xpGain;
+      p.credits += creditGain;
+      p.questCharges += chargeGain;
+
+      let leveledUp = false;
+      while (p.xp >= xpNeededForLevel(p.level)) {
+        p.xp -= xpNeededForLevel(p.level);
+        p.level += 1;
+        p.maxHp += 15;
+        p.hp = p.maxHp;
+        leveledUp = true;
+        pushLog(`Level Up! ${p.name} is nu Level ${p.level} (Max HP +15).`);
+      }
+      if (leveledUp) {
+        document.getElementById('character-card').classList.add('anim-victory');
+        setTimeout(() => document.getElementById('character-card').classList.remove('anim-victory'), 2200);
+      }
+    }
+
+    function pushLog(entry) {
+      state.log.unshift(entry);
+      if (state.log.length > 40) state.log.pop();
+    }
+
+    function pushBattleLog(entry) {
+      state.battleLog.unshift(entry);
+      if (state.battleLog.length > 35) state.battleLog.pop();
+    }
+
+    function isMiniBossLevelUnlocked(mb) {
+      const req = Number(mb && mb.unlockLevel ? mb.unlockLevel : 0);
+      return state.player.level >= req;
+    }
+
+    function allMiniBossesDefeated() {
+      return !state.miniBosses || state.miniBosses.length === 0 || state.miniBosses.every(m => m.defeated);
+    }
+
+    function getActiveBoss() {
+      if (state.activeBossId && state.activeBossId !== 'final') {
+        const mb = (state.miniBosses || []).find(m => m.id === state.activeBossId);
+        if (mb && isMiniBossLevelUnlocked(mb)) return mb;
+      }
+      if (!allMiniBossesDefeated()) {
+        const nextMb = state.miniBosses.find(m => !m.defeated && isMiniBossLevelUnlocked(m)) || state.miniBosses.find(m => !m.defeated);
+        if (nextMb && isMiniBossLevelUnlocked(nextMb)) {
+          state.activeBossId = nextMb.id;
+          return nextMb;
+        }
+      }
+      state.activeBossId = 'final';
+      return state.boss;
+    }
+
+    window.selectBossToFight = function(bossId) {
+      if (bossId !== 'final') {
+        const targetMb = (state.miniBosses || []).find(m => m.id === bossId);
+        if (targetMb && !isMiniBossLevelUnlocked(targetMb)) {
+          showToast(`Bereik Level ${targetMb.unlockLevel} om ${targetMb.name} vrij te spelen!`);
+          return;
+        }
+      }
+      if (bossId === 'final' && !allMiniBossesDefeated()) {
+        showToast('Versla eerst alle kleinere bazen in de stamboom!');
+        return;
+      }
+      state.battleOutcome = null;
+      state.activeBossId = bossId;
+      const b = getActiveBoss();
+      if (b.hp <= 0) b.hp = b.maxHp;
+      state.player.hp = state.player.maxHp;
+      state.player.shieldTurns = 0;
+      state.player.battleBuffs = { hpBoost: 0, spd: 0, def: 0, dmg: 0, foc: 0 };
+      state.player.potionsUsedInBattle = {};
+      pushBattleLog(`Je daagt ${b.name} uit!`);
+      saveState();
+      activeTab = 'boss';
+      renderAll();
+    };
+
+    window.continueAfterBattle = function(goToStory = false) {
+      const outcome = state.battleOutcome;
+      state.battleOutcome = null;
+      state.player.hp = state.player.maxHp;
+      state.player.shieldTurns = 0;
+      state.player.battleBuffs = { hpBoost: 0, spd: 0, def: 0, dmg: 0, foc: 0 };
+      state.player.potionsUsedInBattle = {};
+      if (outcome && outcome.type === 'victory' && outcome.nextBossId) {
+        state.activeBossId = outcome.nextBossId;
+        const nextB = getActiveBoss();
+        if (nextB && nextB.hp <= 0) nextB.hp = nextB.maxHp;
+        pushBattleLog(`Nieuwe tegenstander betreedt de arena: ${nextB.name}!`);
+      } else {
+        const curB = getActiveBoss();
+        if (curB && curB.hp <= 0) curB.hp = curB.maxHp;
+        pushBattleLog(`Ronde afgesloten. ${state.player.name} staat klaar met volle HP.`);
+      }
+      if (goToStory) activeTab = 'story';
+      saveState();
+      renderAll();
+    };
+
+    window.toggleMiniBossDefeated = function(id) {
+      const mb = (state.miniBosses || []).find(m => m.id === id);
+      if (!mb) return;
+      mb.defeated = !mb.defeated;
+      if (!mb.defeated) mb.hp = mb.maxHp;
+      saveState();
+      renderAll();
+    };
+
+    window.deleteMiniBoss = function(id) {
+      state.miniBosses = (state.miniBosses || []).filter(m => m.id !== id);
+      if (state.activeBossId === id) state.activeBossId = 'final';
+      saveState();
+      renderAll();
+    };
+
+    function renderBossTree() {
+      const mbList = state.miniBosses || [];
+      const defeatedCount = mbList.filter(m => m.defeated).length;
+      const unlockedFinal = allMiniBossesDefeated();
+
+      const badge = document.getElementById('boss-tree-badge');
+      const progressText = document.getElementById('boss-tree-progress-text');
+      const connector = document.getElementById('boss-tree-connector');
+      const mbWrap = document.getElementById('boss-tree-minibosses');
+      const finalWrap = document.getElementById('boss-tree-finalboss');
+
+      if (!mbWrap || !finalWrap) return;
+
+      badge.textContent = `${defeatedCount} / ${mbList.length} verslagen`;
+      progressText.textContent = unlockedFinal
+        ? 'Alle tussenbazen verslagen! De grote eindbaas is vrijgespeeld.'
+        : 'Versla de kleinere bazen om de grote eindbaas vrij te spelen.';
+      connector.classList.toggle('unlocked', unlockedFinal);
+
+      mbWrap.innerHTML = mbList.length ? mbList.map(mb => {
+        const lvlUnlocked = isMiniBossLevelUnlocked(mb);
+        const reqLvl = Number(mb.unlockLevel || 0);
+        const isCurrent = state.activeBossId === mb.id && lvlUnlocked;
+        const statusCls = !lvlUnlocked ? 'locked' : (mb.defeated ? 'defeated' : (isCurrent ? 'active' : ''));
+        const media = mb.image
+          ? `<img src="${escapeHtml(mb.image)}" class="tree-node-thumb" alt="${escapeHtml(mb.name)}" />`
+          : `<div class="tree-node-icon">${!lvlUnlocked ? '🔒' : (mb.defeated ? '✅' : '⚔️')}</div>`;
+        const badgeLabel = !lvlUnlocked
+          ? `Vanaf Lv. ${reqLvl}`
+          : (mb.defeated ? 'Verslagen' : (reqLvl > 0 ? `Lv. ${reqLvl}+` : 'Actief'));
+        return `
+          <div class="tree-node ${statusCls}">
+            <div class="tree-node-top">
+              ${media}
+              <div>
+                <div class="tree-node-title">${escapeHtml(mb.name)}</div>
+                <div class="tree-node-sub">${mb.maxHp} HP • +${mb.rewardXp} XP / +${mb.rewardCredits} Cr${reqLvl > 0 ? ` • Vereist Lv. ${reqLvl}` : ''}</div>
+              </div>
+            </div>
+            <div class="tree-node-sub">${escapeHtml(mb.desc || '')}</div>
+            <div class="tree-node-actions">
+              <span class="badge ${mb.defeated ? 'cyan' : ''}">${badgeLabel}</span>
+              <button class="${lvlUnlocked && !mb.defeated ? 'primary' : ''}" ${lvlUnlocked ? '' : 'disabled'} onclick="selectBossToFight('${mb.id}')">
+                ${!lvlUnlocked ? `Level ${reqLvl} nodig` : (mb.defeated ? 'Opnieuw' : 'Vecht')}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<p class="muted" style="grid-column:1/-1; text-align:center;">Nog geen tussenbazen ingesteld. Je kunt direct naar de grote eindbaas.</p>`;
+
+      const fb = state.boss;
+      const isFinalCurrent = state.activeBossId === 'final';
+      const finalCls = !unlockedFinal ? 'locked' : (isFinalCurrent ? 'active' : '');
+      const finalMedia = fb.image
+        ? `<img src="${escapeHtml(fb.image)}" class="tree-node-thumb" alt="${escapeHtml(fb.name)}" />`
+        : `<div class="tree-node-icon">${unlockedFinal ? '👑' : '🔒'}</div>`;
+
+      finalWrap.innerHTML = `
+        <div class="tree-node ${finalCls}">
+          <div class="tree-node-top">
+            ${finalMedia}
+            <div>
+              <div class="tree-node-title">${escapeHtml(fb.name)}</div>
+              <div class="tree-node-sub">${fb.maxHp} HP • +${fb.rewardXp} XP / +${fb.rewardCredits} Cr</div>
+            </div>
+          </div>
+          <div class="tree-node-sub">${escapeHtml(fb.desc || '')}</div>
+          <div class="tree-node-actions">
+            <span class="badge ${unlockedFinal ? '' : 'cyan'}">${unlockedFinal ? 'Vrijgespeeld' : 'Vergrendeld'}</span>
+            <button class="${unlockedFinal ? 'gold' : ''}" ${unlockedFinal ? '' : 'disabled'} onclick="selectBossToFight('final')">
+              ${unlockedFinal ? 'Start Eindbaas' : `Nog ${mbList.length - defeatedCount} te gaan`}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.setMiniBossImageFromFile = async function(id, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const shrunk = await shrinkImageFile(file, 480, 'miniboss');
+        const mb = (state.miniBosses || []).find(m => m.id === id);
+        if (mb) {
+          const prev = mb.image;
+          mb.image = shrunk;
+          try {
+            saveState();
+            renderAll();
+            showToast('Afbeelding van tussenbaas opgeslagen!');
+          } catch {
+            mb.image = prev;
+            showToast('Opslag is vol. Wis eerst een andere foto.');
+          }
+        }
+      } catch {
+        showToast('Dit bestand kan niet als afbeelding worden geopend.');
+      }
+      input.value = '';
+    };
+
+    window.clearMiniBossImage = function(id) {
+      const mb = (state.miniBosses || []).find(m => m.id === id);
+      if (!mb) return;
+      mb.image = '';
+      saveState();
+      renderAll();
+      showToast('Afbeelding van tussenbaas gewist.');
+    };
+
+    function renderCoachMiniBossManager() {
+      const el = document.getElementById('coach-miniboss-manager');
+      if (!el) return;
+      const mbList = state.miniBosses || [];
+      el.innerHTML = mbList.length ? mbList.map(mb => {
+        const thumb = mb.image
+          ? `<img src="${escapeHtml(mb.image)}" class="tree-node-thumb" alt="${escapeHtml(mb.name)}" />`
+          : `<div class="tree-node-icon">${mb.defeated ? '✅' : '⚔️'}</div>`;
+        return `
+          <div class="item-row">
+            ${thumb}
+            <div class="item-meta">
+              <div class="item-title">
+                <span>${escapeHtml(mb.name)}</span>
+                <span class="badge ${mb.defeated ? 'cyan' : ''}">${mb.defeated ? 'Verslagen' : 'Open'}</span>
+              </div>
+              <div class="item-desc">${mb.maxHp} HP • ATK ${mb.atk} • Vereist Level ${Number(mb.unlockLevel || 0)} • +${mb.rewardXp} XP / +${mb.rewardCredits} Credits</div>
+            </div>
+            <div class="item-actions">
+              <label class="btn" style="margin:0; cursor:pointer;">
+                Afbeelding
+                <input type="file" accept="image/*" style="display:none;" onchange="setMiniBossImageFromFile('${mb.id}', this)" />
+              </label>
+              ${mb.image ? `<button onclick="clearMiniBossImage('${mb.id}')">Wis foto</button>` : ''}
+              <button onclick="changeMiniBossLevel('${mb.id}', -1)">Lv -</button>
+              <button onclick="changeMiniBossLevel('${mb.id}', 1)">Lv +</button>
+              <button onclick="toggleMiniBossDefeated('${mb.id}')">${mb.defeated ? 'Zet open' : 'Markeer verslagen'}</button>
+              <button class="danger" onclick="deleteMiniBoss('${mb.id}')">×</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<p class="muted">Geen tussenbazen in de stamboom.</p>`;
+    }
+
+    function renderBossImage() {
+      const active = getActiveBoss();
+      const { image, name } = active;
+      ['boss-photo', 'coach-boss-img-preview'].forEach(id => {
+        const img = document.getElementById(id);
+        if (!img) return;
+        img.hidden = !image;
+        if (!image) img.removeAttribute('src');
+        else if (img.getAttribute('src') !== image) img.src = image;
+      });
+      const bossFallback = document.getElementById('boss-sprite-fallback');
+      if (bossFallback) {
+        bossFallback.style.display = image ? 'none' : 'grid';
+        bossFallback.textContent = (state.activeBossId === 'final') ? '👑' : '⚔️';
+      }
+      document.getElementById('boss-photo').alt = name;
+      document.getElementById('coach-boss-img-url').value = state.boss.image && !state.boss.image.startsWith('data:') ? state.boss.image : '';
+      document.getElementById('clear-boss-img-btn').style.display = state.boss.image ? '' : 'none';
+
+      const pPhoto = document.getElementById('battle-player-photo');
+      const pFallback = document.getElementById('player-sprite-fallback');
+      if (pPhoto && pFallback) {
+        const pImg = state.player.avatarUrl || '';
+        pPhoto.hidden = !pImg;
+        if (!pImg) pPhoto.removeAttribute('src');
+        else if (pPhoto.getAttribute('src') !== pImg) pPhoto.src = pImg;
+        pPhoto.alt = state.player.name;
+        pFallback.style.display = pImg ? 'none' : 'grid';
+      }
+    }
+
+    function setBossImage(image, msg) {
+      const previous = state.boss.image;
+      state.boss.image = image;
+      try {
+        saveState();
+      } catch {
+        state.boss.image = previous;
+        msg = 'Opslag is vol. Wis eerst een andere foto.';
+      }
+      renderBossImage();
+      showToast(msg);
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function shrinkImageFile(file, maxSize, folder = 'img') {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await loadImage(url);
+        const w = img.naturalWidth || maxSize;
+        const h = img.naturalHeight || maxSize;
+        const scale = Math.min(1, maxSize / Math.max(w, h));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/webp', 0.85);
+        return await uploadImageToSupabase(dataUrl, folder);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function renderHeroAvatar() {
+      const wrap = document.getElementById('hero-avatar-wrap');
+      const p = state.player;
+      if (p.avatarUrl) {
+        wrap.innerHTML = `<img src="${escapeHtml(p.avatarUrl)}" alt="Karakter" class="hero-photo" />`;
+        return;
+      }
+
+      const hasHead = !!p.equipped.head;
+      const hasArmor = !!p.equipped.armor;
+      const hasWeapon = !!p.equipped.weapon;
+      const hasShield = !!p.equipped.shield;
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 150 165" width="146" height="160" aria-label="Karakter avatar">
+          <ellipse cx="75" cy="154" rx="42" ry="7" fill="rgba(0,0,0,0.4)" />
+          <rect x="55" y="106" width="14" height="40" rx="6" fill="#334155" />
+          <rect x="81" y="106" width="14" height="40" rx="6" fill="#334155" />
+          <rect x="47" y="64" width="56" height="46" rx="12" fill="${hasArmor ? '#0284c7' : '#475569'}" stroke="#94a3b8" stroke-width="2" />
+          ${hasArmor ? '<path d="M55 72 L75 86 L95 72" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>' : ''}
+          <circle cx="75" cy="42" r="21" fill="#fde68a" stroke="#1e293b" stroke-width="2" />
+          <circle cx="68" cy="41" r="2.6" fill="#0f172a" />
+          <circle cx="82" cy="41" r="2.6" fill="#0f172a" />
+          <path d="M69 50 Q75 55 81 50" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" />
+          ${hasHead ? '<path d="M52 36 Q75 12 98 36 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>' : '<path d="M55 32 Q75 20 95 32" fill="none" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>'}
+          ${hasWeapon ? `
+            <g transform="translate(112, 42)">
+              <rect x="0" y="6" width="8" height="58" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+              <rect x="-7" y="54" width="22" height="6" rx="2" fill="#f59e0b"/>
+            </g>` : ''}
+          ${hasShield ? `
+            <g transform="translate(16, 62)">
+              <path d="M4 4 L30 4 L28 28 Q17 42 6 28 Z" fill="#10b981" stroke="#ecfdf5" stroke-width="2"/>
+            </g>` : ''}
+        </svg>
+      `;
+    }
+
+    function spawnFloatingNum(containerId, text, cls) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = `floating-num ${cls}`;
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 1050);
+    }
+
+    function triggerAnim(elId, animClass, duration = 460) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.classList.remove(animClass);
+      void el.offsetWidth;
+      el.classList.add(animClass);
+      setTimeout(() => el.classList.remove(animClass), duration);
+    }
+
+    function performBattleMove(moveIndex) {
+      const p = state.player;
+      const b = getActiveBoss();
+      const isFinalBoss = (state.activeBossId === 'final');
+      const { total } = getComputedStats();
+
+      if (state.battleOutcome) {
+        showToast('Het gevecht is beëindigd. Kies een vervolgactie in de banner!');
+        return;
+      }
+      if (b.hp <= 0) {
+        showToast('De tegenstander is al verslagen!');
+        return;
+      }
+      if (p.hp <= 0) {
+        showToast('Klik op Hergroeperen om een nieuwe ronde te starten.');
+        return;
+      }
+
+      if (moveIndex === 4 && p.questCharges <= 0) {
+        showToast('Geen ladingen meer voor je Speciale aanval! Rond een quest of plundertocht af.');
+        return;
+      }
+
+      triggerAnim('battle-arena', 'anim-arena-shake', 380);
+
+      let playerDealt = 0;
+      let isCrit = false;
+      const critChance = Math.min(0.45, 0.08 + total.spd * 0.015);
+      const rollCrit = Math.random() < critChance;
+
+      if (moveIndex === 1) {
+        isCrit = rollCrit;
+        const raw = total.dmg + Math.round(total.str * 0.8) + Math.floor(Math.random() * 6);
+        playerDealt = isCrit ? Math.round(raw * 1.5) : raw;
+        b.hp = Math.max(0, b.hp - playerDealt);
+        triggerAnim('player-sprite-frame', 'anim-pkmn-dash-boss', 480);
+        triggerAnim('boss-sprite-frame', 'anim-pkmn-hit', 520);
+        triggerAnim('pkmn-flash', 'play', 360);
+        spawnFloatingNum('boss-fighter-card', isCrit ? `CRIT -${playerDealt}!` : `-${playerDealt}`, isCrit ? 'crit' : 'dmg');
+        pushBattleLog(`${p.name} gebruikt ${state.texts.move1Name} en doet ${playerDealt} schade${isCrit ? ' (CRIT!)' : ''}.`);
+      } else if (moveIndex === 2) {
+        isCrit = rollCrit;
+        const raw = Math.round(total.dmg * 1.25) + total.foc + Math.floor(Math.random() * 8);
+        playerDealt = isCrit ? Math.round(raw * 1.45) : raw;
+        b.hp = Math.max(0, b.hp - playerDealt);
+        triggerAnim('player-sprite-frame', 'anim-pkmn-dash-boss', 480);
+        triggerAnim('boss-sprite-frame', 'anim-pkmn-hit', 520);
+        triggerAnim('pkmn-flash', 'play', 360);
+        spawnFloatingNum('boss-fighter-card', isCrit ? `CRIT -${playerDealt}!` : `-${playerDealt}`, isCrit ? 'crit' : 'dmg');
+        pushBattleLog(`${p.name} voert ${state.texts.move2Name} uit voor ${playerDealt} schade${isCrit ? ' (CRIT!)' : ''}.`);
+      } else if (moveIndex === 3) {
+        const healAmt = 18 + Math.round(total.foc * 0.8);
+        p.hp = Math.min(p.maxHp, p.hp + healAmt);
+        p.shieldTurns = 1;
+        triggerAnim('player-fighter-card', 'anim-victory', 900);
+        spawnFloatingNum('player-fighter-card', `+${healAmt} HP`, 'heal');
+        pushBattleLog(`${p.name} gebruikt ${state.texts.move3Name}: +${healAmt} HP hersteld en schild geactiveerd.`);
+      } else if (moveIndex === 4) {
+        p.questCharges -= 1;
+        const raw = Math.round(total.dmg * 1.5) + total.str + total.foc + 12;
+        playerDealt = raw;
+        b.hp = Math.max(0, b.hp - playerDealt);
+        triggerAnim('player-sprite-frame', 'anim-pkmn-dash-boss', 480);
+        triggerAnim('boss-sprite-frame', 'anim-pkmn-hit', 520);
+        triggerAnim('pkmn-flash', 'play', 360);
+        spawnFloatingNum('boss-fighter-card', `SPECIAAL -${playerDealt}!`, 'crit');
+        pushBattleLog(`${p.name} ontketent ${state.texts.move4Name} voor ${playerDealt} schade!`);
+      }
+
+      if (b.hp <= 0) {
+        awardXpAndCredits(b.rewardXp, b.rewardCredits, 0);
+        document.getElementById('battle-arena').classList.add('anim-victory');
+        setTimeout(() => document.getElementById('battle-arena').classList.remove('anim-victory'), 2200);
+        if (isFinalBoss) {
+          b.defeatedCount = (b.defeatedCount || 0) + 1;
+          pushBattleLog(`Einde gevecht — OVERWINNING! Grote eindbaas ${b.name} is verslagen (+${b.rewardXp} XP, +${b.rewardCredits} Credits).`);
+          pushLog(`Grote eindbaas "${b.name}" verslagen! (+${b.rewardXp} XP, +${b.rewardCredits} Credits).`);
+          b.maxHp = Math.round(b.maxHp * 1.2);
+          b.hp = 0;
+          b.atk += 2;
+          state.battleOutcome = {
+            type: 'victory',
+            bossName: b.name,
+            isFinal: true,
+            xp: b.rewardXp,
+            credits: b.rewardCredits,
+            nextBossId: 'final'
+          };
+          showToast(`Overwinning! ${b.name} verslagen!`);
+        } else {
+          b.defeated = true;
+          b.hp = 0;
+          pushBattleLog(`Einde gevecht — OVERWINNING! Tussenbaas ${b.name} is verslagen (+${b.rewardXp} XP, +${b.rewardCredits} Credits).`);
+          pushLog(`Tussenbaas "${b.name}" verslagen in de stamboom!`);
+          const nextMb = (state.miniBosses || []).find(m => !m.defeated && isMiniBossLevelUnlocked(m)) || (state.miniBosses || []).find(m => !m.defeated);
+          const nextId = nextMb ? nextMb.id : 'final';
+          state.battleOutcome = {
+            type: 'victory',
+            bossName: b.name,
+            isFinal: false,
+            xp: b.rewardXp,
+            credits: b.rewardCredits,
+            nextBossId: nextId,
+            nextBossName: nextMb ? nextMb.name : state.boss.name
+          };
+          showToast(`Overwinning op ${b.name}!`);
+        }
+        p.shieldTurns = 0;
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const effDef = total.def;
+      const rawBossAtk = Number(b.atk || 10);
+      const bossDamage = Math.max(2, rawBossAtk - Math.round(effDef * 0.45) + Math.floor(Math.random() * 4));
+      p.hp = Math.max(0, p.hp - bossDamage);
+      if (p.shieldTurns > 0) p.shieldTurns -= 1;
+
+      setTimeout(() => {
+        triggerAnim('boss-sprite-frame', 'anim-pkmn-dash-player', 480);
+        triggerAnim('player-sprite-frame', 'anim-pkmn-hit', 520);
+        triggerAnim('pkmn-flash', 'play', 360);
+        spawnFloatingNum('player-fighter-card', `-${bossDamage} HP`, 'dmg');
+        pushBattleLog(`${b.name} valt aan en doet ${bossDamage} schade aan ${p.name}.`);
+
+        if (p.hp <= 0) {
+          pushBattleLog(`Einde ronde: ${p.name} is verslagen door ${b.name}. Gebruik Hergroeperen of Plundertochten.`);
+          state.battleOutcome = {
+            type: 'defeat',
+            bossName: b.name
+          };
+          showToast(`${p.name} is verslagen door ${b.name}.`);
+        }
+
+        saveState();
+        renderAll();
+      }, 260);
+    }
+
+    function getBossRunKey() {
+      const b = getActiveBoss();
+      const bossKey = state.activeBossId || 'final';
+      const roundTag = bossKey === 'final' ? `r${b.defeatedCount || 0}` : (b.defeated ? 'done' : 'open');
+      return `${bossKey}:${roundTag}`;
+    }
+
+    function hasDonePlunderForCurrentBoss(runId) {
+      const map = state.player.plunderedInBossRun || {};
+      return Boolean(map[`${getBossRunKey()}|${runId}`]);
+    }
+
+    window.runPlunderExpedition = function(runId) {
+      const run = (state.plunderRuns || []).find(r => r.id === runId);
+      if (!run) return;
+      const b = getActiveBoss();
+      if (hasDonePlunderForCurrentBoss(runId)) {
+        showToast(`Je hebt "${run.title}" al gedaan voor dit gevecht tegen ${b.name}!`);
+        return;
+      }
+      if ((state.player.plunderCharges || 0) <= 0) {
+        showToast('Geen plunder-ladingen meer! Keur een quest goed voor nieuwe ladingen.');
+        return;
+      }
+      const spGain = Math.max(0, Number(run.specialCharges ?? 1));
+      state.player.plunderCharges -= 1;
+      state.player.plunderedInBossRun = state.player.plunderedInBossRun || {};
+      state.player.plunderedInBossRun[`${getBossRunKey()}|${runId}`] = true;
+      state.player.potions[run.potionId] = (state.player.potions[run.potionId] || 0) + 1;
+      state.player.questCharges = (state.player.questCharges || 0) + spGain;
+      const pot = (state.potionsCatalog || []).find(pt => pt.id === run.potionId);
+      const potName = pot ? pot.name : 'Potion';
+      pushLog(`Plundertocht "${run.title}" voltooid (0 XP): 1x ${potName}${spGain > 0 ? ` en +${spGain} Speciale aanval lading` : ''} bemachtigd.`);
+      pushBattleLog(`Plundertocht "${run.title}" voltooid (0 XP): +1 ${potName}${spGain > 0 ? ` & +${spGain} Speciale aanval lading` : ''}.`);
+      saveState();
+      renderAll();
+      showToast(`1x ${potName}${spGain > 0 ? ` + ${spGain} Speciale aanval lading` : ''} geplunderd (0 XP)!`);
+    };
+
+    window.useBattlePotion = function(potId) {
+      const pot = (state.potionsCatalog || []).find(pt => pt.id === potId);
+      const count = state.player.potions[potId] || 0;
+      if (!pot || count <= 0) return;
+      if (state.battleOutcome) {
+        showToast('Het gevecht is al beëindigd.');
+        return;
+      }
+      state.player.potionsUsedInBattle = state.player.potionsUsedInBattle || {};
+      if (state.player.potionsUsedInBattle[potId]) {
+        showToast(`Je mag ${pot.name} maar 1x per gevecht inzetten!`);
+        return;
+      }
+      state.player.potions[potId] = count - 1;
+      state.player.potionsUsedInBattle[potId] = true;
+      if (pot.stat === 'hp') {
+        const before = state.player.hp;
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + pot.amount);
+        const healed = state.player.hp - before;
+        spawnFloatingNum('player-fighter-card', `+${healed} HP`, 'heal');
+        pushBattleLog(`${state.player.name} drinkt ${pot.name} (+${healed} HP). (1/1 van deze potion ingezet)`);
+      } else {
+        state.player.battleBuffs = state.player.battleBuffs || { hpBoost: 0, spd: 0, def: 0, dmg: 0, foc: 0 };
+        state.player.battleBuffs[pot.stat] = (state.player.battleBuffs[pot.stat] || 0) + pot.amount;
+        spawnFloatingNum('player-fighter-card', `+${pot.amount} ${pot.stat.toUpperCase()}`, 'heal');
+        pushBattleLog(`${state.player.name} gebruikt ${pot.name}: +${pot.amount} ${pot.stat.toUpperCase()} voor dit gevecht! (1/1 van deze potion ingezet)`);
+      }
+      saveState();
+      renderAll();
+      showToast(`${pot.name} ingezet (max 1 per soort per gevecht)!`);
+    };
+
+    window.setPotionImageFromFile = async function(potId, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const shrunk = await shrinkImageFile(file, 320, 'potions');
+        const pot = (state.potionsCatalog || []).find(pt => pt.id === potId);
+        if (pot) {
+          const prev = pot.image;
+          pot.image = shrunk;
+          try {
+            saveState();
+            renderAll();
+            showToast(`Plaatje voor ${pot.name} opgeslagen!`);
+          } catch {
+            pot.image = prev;
+            showToast('Opslag is vol. Wis eerst een andere foto.');
+          }
+        }
+      } catch {
+        showToast('Dit bestand kan niet als afbeelding worden geopend.');
+      }
+      input.value = '';
+    };
+
+    window.changePotionAmount = function(potId, delta) {
+      const pot = (state.potionsCatalog || []).find(pt => pt.id === potId);
+      if (!pot) return;
+      const cur = Number(state.player.potions[potId] || 0);
+      state.player.potions[potId] = Math.max(0, cur + Number(delta || 0));
+      saveState();
+      renderAll();
+      showToast(`${pot.name}: nu ${state.player.potions[potId]}x op voorraad.`);
+    };
+
+    window.clearPotionImage = function(potId) {
+      const pot = (state.potionsCatalog || []).find(pt => pt.id === potId);
+      if (!pot) return;
+      pot.image = '';
+      saveState();
+      renderAll();
+      showToast(`Plaatje voor ${pot.name} gewist.`);
+    };
+
+    window.cycleEquipSlot = function(slotKey, dir = 1) {
+      const ownedInSlot = state.gear.filter(g => g.slot === slotKey && state.player.inventory.includes(g.id));
+      if (!ownedInSlot.length) {
+        showToast('Je hebt nog geen ander item in bezit voor dit slot.');
+        return;
+      }
+      const currentId = state.player.equipped[slotKey];
+      const idx = ownedInSlot.findIndex(g => g.id === currentId);
+      const nextIdx = (idx + dir + ownedInSlot.length) % ownedInSlot.length;
+      const nextItem = ownedInSlot[nextIdx];
+      if (nextItem.id === currentId && ownedInSlot.length === 1) {
+        showToast(`Je hebt alleen "${nextItem.name}" in bezit voor dit slot.`);
+        return;
+      }
+      state.player.equipped[slotKey] = nextItem.id;
+      saveState();
+      renderAll();
+      showToast(`${nextItem.name} uitgerust!`);
+    };
+
+    function renderPlunderAndPotions() {
+      const p = state.player;
+      const b = getActiveBoss();
+      const badge = document.getElementById('plunder-charges-badge');
+      if (badge) badge.textContent = `Plunder-ladingen: ${p.plunderCharges || 0} • Speciale aanval: ${p.questCharges || 0}`;
+
+      const effectsEl = document.getElementById('plunder-potion-effects');
+      if (effectsEl) {
+        const lines = (state.potionsCatalog || []).map(pot =>
+          `<strong>${escapeHtml(pot.emoji || '🧪')} ${escapeHtml(pot.name)}</strong>: ${escapeHtml(pot.desc)}`
+        );
+        effectsEl.innerHTML = `
+          <div style="font-weight:700; color:var(--text); margin-bottom:4px;">Buit uit plundertochten: gevechtspotions + ladingen voor Speciale aanval</div>
+          <div>${lines.join(' • ')}</div>
+        `;
+      }
+
+      const runsEl = document.getElementById('plunder-runs-list');
+      if (runsEl) {
+        runsEl.innerHTML = (state.plunderRuns || []).map(run => {
+          const pot = (state.potionsCatalog || []).find(pt => pt.id === run.potionId);
+          const potLabel = pot ? `${pot.name} (+${pot.amount} ${pot.stat.toUpperCase()})` : 'Potion';
+          const spGain = Math.max(0, Number(run.specialCharges ?? 1));
+          const alreadyDone = hasDonePlunderForCurrentBoss(run.id);
+          const media = pot && pot.image
+            ? `<img src="${escapeHtml(pot.image)}" class="potion-img" alt="${escapeHtml(pot.name)}" />`
+            : `<div class="potion-emoji">${pot ? escapeHtml(pot.emoji || '🧪') : '🧪'}</div>`;
+          const btnDisabled = alreadyDone || (p.plunderCharges || 0) <= 0;
+          const btnLabel = alreadyDone ? `Gedaan voor ${b.name}` : 'Plunder (1 lading)';
+          return `
+            <div class="item-row">
+              ${media}
+              <div class="item-meta">
+                <div class="item-title">
+                  <span>${escapeHtml(run.title)}</span>
+                  <span class="badge cyan">0 XP / 0 Credits</span>
+                  <span class="badge">${alreadyDone ? '1/1 gedaan in gevecht' : '1x per eindbaasgevecht'}</span>
+                </div>
+                <div class="item-desc">${escapeHtml(run.desc || '')}</div>
+                ${run.story ? `<div class="plunder-lore">📖 ${escapeHtml(run.story)}</div>` : ''}
+                <div class="item-rewards">
+                  <span class="badge">Buit: max 1x ${escapeHtml(potLabel)}</span>
+                  ${spGain > 0 ? `<span class="badge cyan">+${spGain} Speciale aanval</span>` : ''}
+                </div>
+              </div>
+              <div class="item-actions">
+                <button class="primary" ${btnDisabled ? 'disabled' : ''} onclick="runPlunderExpedition('${run.id}')">${escapeHtml(btnLabel)}</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const usedMap = p.potionsUsedInBattle || {};
+      const bagBar = document.getElementById('battle-potion-bar');
+      const limitLabel = document.getElementById('battle-potion-limit-label');
+      if (bagBar) {
+        const buffs = p.battleBuffs || {};
+        const activeBuffTags = ['spd', 'def', 'dmg', 'foc']
+          .filter(k => Number(buffs[k] || 0) > 0)
+          .map(k => `<span class="badge cyan">+${buffs[k]} ${k.toUpperCase()} actief</span>`)
+          .join('');
+        const usedCount = Object.values(usedMap).filter(Boolean).length;
+        if (limitLabel) {
+          limitLabel.textContent = usedCount > 0 ? `Max 1 per soort (${usedCount} soort gebruikt)` : 'Max 1 per soort per gevecht';
+        }
+        const potButtons = (state.potionsCatalog || []).map(pot => {
+          const cnt = p.potions[pot.id] || 0;
+          const usedThisType = Boolean(usedMap[pot.id]);
+          const disabled = cnt <= 0 || Boolean(state.battleOutcome) || usedThisType;
+          return `<button class="potion-use-btn" ${disabled ? 'disabled' : ''} onclick="useBattlePotion('${pot.id}')">${escapeHtml(pot.emoji || '🧪')} ${escapeHtml(pot.name)} (${cnt})${usedThisType ? ' ✓' : ''}</button>`;
+        }).join('');
+        bagBar.innerHTML = `${potButtons}${activeBuffTags}`;
+      }
+
+      const coachPotEl = document.getElementById('coach-potions-manager');
+      if (coachPotEl) {
+        coachPotEl.innerHTML = (state.potionsCatalog || []).map(pot => {
+          const thumb = pot.image
+            ? `<img src="${escapeHtml(pot.image)}" class="potion-img" alt="${escapeHtml(pot.name)}" />`
+            : `<div class="potion-emoji">${escapeHtml(pot.emoji || '🧪')}</div>`;
+          return `
+            <div class="item-row">
+              ${thumb}
+              <div class="item-meta">
+                <div class="item-title"><span>${escapeHtml(pot.name)}</span><span class="badge cyan">+${pot.amount} ${pot.stat.toUpperCase()}</span></div>
+                <div class="item-desc">${pot.image ? 'Heeft eigen plaatje ingesteld' : 'Standaard icoon'}</div>
+              </div>
+              <div class="item-actions">
+                <button onclick="changePotionAmount('${pot.id}', -2)">-2</button>
+                <button onclick="changePotionAmount('${pot.id}', 2)">+2</button>
+                <label class="btn" style="margin:0; cursor:pointer;">
+                  Plaatje kiezen
+                  <input type="file" accept="image/*" style="display:none;" onchange="setPotionImageFromFile('${pot.id}', this)" />
+                </label>
+                ${pot.image ? `<button onclick="clearPotionImage('${pot.id}')">Wis plaatje</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderAll() {
+      document.body.dataset.theme = state.theme || 'default';
+      const t = state.texts;
+      const p = state.player;
+      const b = getActiveBoss();
+      const { total, bonus } = getComputedStats();
+
+      document.getElementById('ui-app-title').textContent = t.appTitle;
+      document.getElementById('ui-app-subtitle').textContent = t.appSubtitle;
+      document.getElementById('ui-xp-label').textContent = t.xpLabel;
+      document.getElementById('ui-credits-label').textContent = t.creditsLabel;
+      document.getElementById('ui-charges-label').textContent = t.chargesLabel;
+      document.getElementById('ui-stats-heading').textContent = t.statsHeading;
+      document.getElementById('ui-equipped-heading').textContent = t.equippedHeading;
+      document.getElementById('tab-btn-quests').textContent = t.tabQuests;
+      document.getElementById('tab-btn-story').textContent = t.tabStory;
+      document.getElementById('tab-btn-boss').textContent = t.tabBoss;
+      document.getElementById('tab-btn-gear').textContent = t.tabGear;
+      document.getElementById('tab-btn-rewards').textContent = t.tabRewards;
+      document.getElementById('ui-quests-heading').textContent = t.questsHeading;
+      document.getElementById('ui-quests-sub').textContent = t.questsSub;
+      document.getElementById('ui-gear-heading').textContent = t.gearHeading;
+      document.getElementById('ui-gear-sub').textContent = t.gearSub;
+      document.getElementById('ui-rewards-heading').textContent = t.rewardsHeading;
+      document.getElementById('ui-rewards-sub').textContent = t.rewardsSub;
+      document.getElementById('ui-log-heading').textContent = t.logHeading;
+
+      const modeDot = document.getElementById('mode-dot');
+      const modeLabel = document.getElementById('mode-label');
+      const toggleBtn = document.getElementById('toggle-mode-btn');
+      const coachTabBtn = document.getElementById('tab-btn-coach');
+
+      if (state.coachUnlocked) {
+        modeDot.classList.add('coach');
+        modeLabel.textContent = 'Begeleider-modus';
+        toggleBtn.textContent = 'Terug naar Jongere-modus';
+        coachTabBtn.style.display = '';
+      } else {
+        modeDot.classList.remove('coach');
+        modeLabel.textContent = 'Jongere-modus';
+        toggleBtn.textContent = 'Begeleider-modus';
+        coachTabBtn.style.display = 'none';
+        if (activeTab === 'coach') activeTab = 'quests';
+      }
+
+      document.getElementById('player-name-display').textContent = p.name;
+      document.getElementById('player-title-display').textContent = p.title;
+      document.getElementById('player-level-badge').textContent = `Level ${p.level}`;
+
+      const needed = xpNeededForLevel(p.level);
+      const xpPct = Math.min(100, Math.round((p.xp / needed) * 100));
+      document.getElementById('xp-text').textContent = `${p.xp} / ${needed} XP`;
+      document.getElementById('xp-bar').style.width = `${xpPct}%`;
+
+      document.getElementById('credits-val').textContent = p.credits;
+      document.getElementById('charges-val').textContent = p.questCharges;
+
+      renderHeroAvatar();
+
+      const statDefs = [
+        { key: 'str', label: t.statStr },
+        { key: 'dmg', label: t.statDmg },
+        { key: 'def', label: t.statDef },
+        { key: 'spd', label: t.statSpd },
+        { key: 'foc', label: t.statFoc, full: true }
+      ];
+
+      document.getElementById('stats-grid').innerHTML = statDefs.map(s => {
+        const bVal = bonus[s.key] || 0;
+        return `
+          <div class="stat-tile ${s.full ? 'full' : ''}">
+            <span class="stat-name">${escapeHtml(s.label)}</span>
+            <span>
+              <span class="stat-val">${total[s.key]}</span>
+              ${bVal > 0 ? `<span class="stat-bonus"> (+${bVal})</span>` : ''}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const slotNames = {
+        weapon: 'Wapen',
+        head: 'Hoofddeksel',
+        armor: 'Outfit',
+        shield: 'Schild/Accessoire'
+      };
+
+      // Afbeeldingen van uitgeruste gear weergeven in het overzicht links
+      document.getElementById('equipped-slots').innerHTML = Object.entries(slotNames).map(([slotKey, slotLabel]) => {
+        const eqId = p.equipped[slotKey];
+        const eqItem = eqId ? state.gear.find(g => g.id === eqId) : null;
+        const ownedInSlot = state.gear.filter(g => g.slot === slotKey && p.inventory.includes(g.id));
+        const canReplace = ownedInSlot.length > 1 || (ownedInSlot.length === 1 && ownedInSlot[0].id !== eqId);
+
+        let visualHtml = `<div class="slot-emoji-box">${slotEmoji(slotKey)}</div>`;
+        if (eqItem) {
+          visualHtml = eqItem.image
+            ? `<img src="${escapeHtml(eqItem.image)}" alt="${escapeHtml(eqItem.name)}" class="slot-thumb" />`
+            : `<div class="slot-emoji-box">${slotEmoji(slotKey)}</div>`;
+        }
+
+        return `
+          <div class="slot-box">
+            <div class="slot-title">${slotLabel}</div>
+            <div class="slot-item">
+              ${visualHtml}
+              <span>${eqItem ? escapeHtml(eqItem.name) : '<span class="muted">Leeg</span>'}</span>
+            </div>
+            <div class="slot-mini-actions">
+              <button class="slot-mini-btn" ${canReplace ? '' : 'disabled'} onclick="cycleEquipSlot('${slotKey}', 1)">Vervang</button>
+              ${eqItem ? `<button class="slot-mini-btn" onclick="unequipGear('${slotKey}')">Doe af</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const filteredQuests = state.quests.filter(q => questFilter === 'all' || q.type === questFilter);
+      document.getElementById('quests-list').innerHTML = filteredQuests.length ? filteredQuests.map(q => {
+        let actionHtml = '';
+        if (q.status === 'open') {
+          actionHtml = `<button class="primary" onclick="claimQuest('${q.id}')">Inleveren</button>`;
+        } else if (q.status === 'pending') {
+          actionHtml = `<span class="badge">Wacht op goedkeuring</span>`;
+          if (state.coachUnlocked) {
+            actionHtml += ` <button class="primary" onclick="approveQuest('${q.id}')">Keur goed</button>`;
+          }
+        } else {
+          actionHtml = `<span class="badge cyan">Voltooid</span>`;
+          if (state.coachUnlocked) {
+            actionHtml += ` <button onclick="reopenQuest('${q.id}')">Opnieuw openen</button>`;
+          }
+        }
+        if (state.coachUnlocked) {
+          actionHtml += ` <button class="danger" onclick="deleteQuest('${q.id}')">×</button>`;
+        }
+        return `
+          <div class="item-row">
+            <div class="item-meta">
+              <div class="item-title">
+                <span>${escapeHtml(q.title)}</span>
+                <span class="badge cyan">${escapeHtml(q.type)}</span>
+              </div>
+              <div class="item-desc">${escapeHtml(q.desc)}</div>
+              <div class="item-rewards">
+                <span class="badge">+${q.xp} XP</span>
+                <span class="badge">+${q.credits} Credits</span>
+                <span class="badge cyan">+1 Speciale aanval</span>
+              </div>
+            </div>
+            <div class="item-actions">${actionHtml}</div>
+          </div>
+        `;
+      }).join('') : `<p class="muted">Geen quests in deze categorie.</p>`;
+
+      document.getElementById('boss-chapter-badge').textContent = state.story.chapter;
+      document.getElementById('boss-name-display').textContent = b.name;
+      document.getElementById('boss-desc-display').textContent = b.desc;
+      document.getElementById('battle-player-name').textContent = `${p.name} (Lv.${p.level})`;
+      document.getElementById('battle-boss-name').textContent = b.name;
+      renderBossImage();
+
+      const pHpPct = Math.max(0, Math.min(100, Math.round((p.hp / p.maxHp) * 100)));
+      const bHpPct = Math.max(0, Math.min(100, Math.round((b.hp / b.maxHp) * 100)));
+      document.getElementById('player-hp-text').textContent = `${p.hp} / ${p.maxHp} HP`;
+      document.getElementById('player-hp-bar').style.width = `${pHpPct}%`;
+      document.getElementById('boss-hp-text').textContent = `${b.hp} / ${b.maxHp} HP`;
+      document.getElementById('boss-hp-bar').style.width = `${bHpPct}%`;
+      document.getElementById('shield-status-text').textContent = p.shieldTurns > 0 ? 'Schild: actief (+6 DEF)' : 'Schild: inactief';
+      document.getElementById('boss-reward-preview').textContent = `Beloning bij winst: +${b.rewardXp} XP & +${b.rewardCredits} Credits`;
+      document.getElementById('regroup-btn').style.display = 'none';
+
+      const outcome = state.battleOutcome;
+      const pSpriteFrame = document.getElementById('player-sprite-frame');
+      const bSpriteFrame = document.getElementById('boss-sprite-frame');
+      const bannerEl = document.getElementById('battle-outcome-banner');
+      const sparksEl = document.getElementById('victory-sparks');
+
+      if (pSpriteFrame && bSpriteFrame) {
+        pSpriteFrame.classList.toggle('anim-victory-sprite', Boolean(outcome && outcome.type === 'victory'));
+        bSpriteFrame.classList.toggle('anim-boss-ko', Boolean(outcome && outcome.type === 'victory'));
+      }
+
+      if (bannerEl) {
+        if (outcome) {
+          bannerEl.classList.add('show');
+          bannerEl.classList.toggle('defeat', outcome.type === 'defeat');
+          if (outcome.type === 'victory') {
+            document.getElementById('outcome-title').textContent = `🎉 Overwinning! ${outcome.bossName} verslagen!`;
+            document.getElementById('outcome-sub').textContent = outcome.isFinal
+              ? 'Geweldig werk! De grote eindbaas is verslagen en wordt sterker voor een nieuwe uitdaging.'
+              : `Gevecht beëindigd. Volgende doel: ${outcome.nextBossName || 'Verhaal & Stamboom'}.`;
+            document.getElementById('outcome-rewards').innerHTML = `
+              <span class="badge">+${outcome.xp} XP</span>
+              <span class="badge">+${outcome.credits} Credits</span>
+              <span class="badge cyan">Level ${p.level}</span>
+            `;
+            document.getElementById('outcome-actions').innerHTML = `
+              <button class="primary" onclick="continueAfterBattle(false)">${outcome.isFinal ? 'Nieuwe ronde' : 'Volgend gevecht'}</button>
+              <button onclick="continueAfterBattle(true)">Bekijk Stamboom</button>
+            `;
+            if (sparksEl) {
+              sparksEl.innerHTML = ['✨', '⭐', '🏆', '🎉', '⚡'].map((sym, idx) =>
+                `<span class="victory-spark" style="left:${12 + idx * 19}%; top:${55 + (idx % 2) * 18}%; animation-delay:${idx * 0.22}s;">${sym}</span>`
+              ).join('');
+            }
+          } else {
+            document.getElementById('outcome-title').textContent = `💥 Gevecht verloren tegen ${outcome.bossName}`;
+            document.getElementById('outcome-sub').textContent = 'Geen probleem — hergroepeer je krachten of rond quests en plundertochten af voor extra ladingen en gear.';
+            document.getElementById('outcome-rewards').innerHTML = '';
+            document.getElementById('outcome-actions').innerHTML = `
+              <button class="primary" onclick="continueAfterBattle(false)">Hergroeperen &amp; Opnieuw</button>
+            `;
+            if (sparksEl) sparksEl.innerHTML = '';
+          }
+        } else {
+          bannerEl.classList.remove('show', 'defeat');
+          if (sparksEl) sparksEl.innerHTML = '';
+        }
+      }
+
+      const moves = [
+        { idx: 1, name: t.move1Name, desc: t.move1Desc, tag: 'Aanval' },
+        { idx: 2, name: t.move2Name, desc: t.move2Desc, tag: 'Krachtig' },
+        { idx: 3, name: t.move3Name, desc: t.move3Desc, tag: 'Herstel' },
+        { idx: 4, name: t.move4Name, desc: t.move4Desc, tag: `Ladingen: ${p.questCharges}` }
+      ];
+
+      document.getElementById('moves-grid').innerHTML = moves.map(m => {
+        const disabled = Boolean(outcome) || p.hp <= 0 || (m.idx === 4 && p.questCharges <= 0);
+        return `
+          <button class="move-btn" ${disabled ? 'disabled' : ''} onclick="performBattleMove(${m.idx})">
+            <div class="move-top">
+              <span>${escapeHtml(m.name)}</span>
+              <span class="badge">${escapeHtml(m.tag)}</span>
+            </div>
+            <div class="move-sub">${escapeHtml(m.desc)}</div>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('battle-log').innerHTML = state.battleLog.map(line => `<div>• ${escapeHtml(line)}</div>`).join('');
+
+      document.getElementById('gear-list').innerHTML = state.gear.map(g => {
+        const owned = p.inventory.includes(g.id);
+        const equipped = p.equipped[g.slot] === g.id;
+        const statBadges = Object.entries(g.stats || {})
+          .filter(([, v]) => Number(v) > 0)
+          .map(([k, v]) => `<span class="badge">+${v} ${k.toUpperCase()}</span>`)
+          .join('');
+
+        let btnHtml = '';
+        if (!owned) {
+          btnHtml = `<button class="gold" ${p.credits < g.cost ? 'disabled' : ''} onclick="buyGear('${g.id}')">Koop (${g.cost})</button>`;
+        } else if (equipped) {
+          btnHtml = `<button onclick="unequipGear('${g.slot}')">Doe af</button>`;
+        } else {
+          btnHtml = `<button class="primary" onclick="equipGear('${g.id}')">Rust uit</button>`;
+        }
+
+        const mediaHtml = g.image
+          ? `<img src="${escapeHtml(g.image)}" alt="${escapeHtml(g.name)}" class="gear-thumb" />`
+          : `<div class="gear-icon-box">${slotEmoji(g.slot)}</div>`;
+
+        return `
+          <div class="item-row">
+            ${mediaHtml}
+            <div class="item-meta">
+              <div class="item-title">
+                <span>${escapeHtml(g.name)}</span>
+                <span class="badge cyan">${slotNames[g.slot] || g.slot}</span>
+                ${equipped ? '<span class="badge">Uitgerust</span>' : ''}
+              </div>
+              <div class="item-rewards">${statBadges}</div>
+            </div>
+            <div class="item-actions">${btnHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('rewards-list').innerHTML = state.rewards.map(r => `
+        <div class="item-row">
+          <div class="item-meta">
+            <div class="item-title">
+              <span>${escapeHtml(r.title)}</span>
+              ${r.badge ? `<span class="badge cyan">Titel: ${escapeHtml(r.badge)}</span>` : ''}
+            </div>
+            <div class="item-rewards"><span class="badge">${r.cost} Credits</span></div>
+          </div>
+          <div class="item-actions">
+            <button class="gold" ${p.credits < r.cost ? 'disabled' : ''} onclick="redeemReward('${r.id}')">Verzilver</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('story-chapter-tag').textContent = state.story.chapter;
+      document.getElementById('story-title-display').textContent = state.story.title;
+      document.getElementById('story-text-display').textContent = state.story.text;
+      document.getElementById('story-log-list').innerHTML = state.log.map(entry => `
+        <div class="item-row"><div class="item-desc" style="margin:0; color:var(--text);">${escapeHtml(entry)}</div></div>
+      `).join('');
+
+      document.getElementById('coach-player-name').value = p.name;
+      document.getElementById('coach-pin-input').value = state.coachPin;
+      document.getElementById('coach-avatar-url').value = p.avatarUrl || '';
+      document.getElementById('coach-theme').value = state.theme;
+      document.getElementById('coach-chapter').value = state.story.chapter;
+      document.getElementById('coach-story-title').value = state.story.title;
+      document.getElementById('coach-story-text').value = state.story.text;
+      document.getElementById('coach-boss-name').value = state.boss.name;
+      document.getElementById('coach-boss-hp').value = state.boss.maxHp;
+
+      renderBossTree();
+      renderPlunderAndPotions();
+      renderCoachMiniBossManager();
+      renderCoachGearManager();
+      renderLangEditor();
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.style.display = panel.id === `panel-${activeTab}` ? '' : 'none';
+      });
+      document.querySelectorAll('#main-tabs > button').forEach(btn => {
+        btn.classList.toggle('active-tab', btn.dataset.tab === activeTab);
+      });
+    }
+
+    function renderCoachGearManager() {
+      const el = document.getElementById('coach-gear-manager');
+      if (!el) return;
+      el.innerHTML = state.gear.map(g => `
+        <div class="item-row">
+          <div class="item-meta">
+            <div class="item-title">${escapeHtml(g.name)}</div>
+            <div class="item-desc">${g.image ? 'Heeft eigen foto ingesteld' : 'Standaard icoon'}</div>
+          </div>
+          <div class="item-actions">
+            <label class="btn" style="margin:0; cursor:pointer;">
+              Foto kiezen
+              <input type="file" accept="image/*" style="display:none;" onchange="setGearImageFromFile('${g.id}', this)" />
+            </label>
+            ${g.image ? `<button onclick="clearGearImage('${g.id}')">Wis foto</button>` : ''}
+            ${g.id !== 'w-starter' ? `<button class="danger" onclick="deleteGear('${g.id}')">×</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderLangEditor() {
+      const grid = document.getElementById('lang-editor-grid');
+      if (!grid || grid.dataset.built === '1') return;
+      const fields = [
+        ['appTitle', 'App-titel'],
+        ['appSubtitle', 'Ondertitel'],
+        ['statStr', 'Stat 1'],
+        ['statDmg', 'Stat 2'],
+        ['statDef', 'Stat 3'],
+        ['statSpd', 'Stat 4'],
+        ['statFoc', 'Stat 5'],
+        ['move1Name', 'Actie 1 naam'],
+        ['move2Name', 'Actie 2 naam'],
+        ['move3Name', 'Actie 3 naam'],
+        ['move4Name', 'Actie 4 naam (Speciale aanval)']
+      ];
+      grid.innerHTML = fields.map(([key, label]) => `
+        <div>
+          <label for="lang-${key}">${label}</label>
+          <input type="text" id="lang-${key}" value="${escapeHtml(state.texts[key] || '')}" />
+        </div>
+      `).join('');
+      grid.dataset.built = '1';
+    }
+
+    function slotEmoji(slot) {
+      if (slot === 'weapon') return '⚔️';
+      if (slot === 'head') return '🧢';
+      if (slot === 'armor') return '🧥';
+      return '🛡️';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.claimQuest = function(id) {
+      const q = state.quests.find(x => x.id === id);
+      if (!q || q.status !== 'open') return;
+      q.status = 'pending';
+      saveState();
+      renderAll();
+      showToast('Quest ingeleverd ter goedkeuring.');
+    };
+
+    window.approveQuest = function(id) {
+      const q = state.quests.find(x => x.id === id);
+      if (!q) return;
+      q.status = 'done';
+      awardXpAndCredits(q.xp, q.credits, 1);
+      state.player.plunderCharges = (state.player.plunderCharges || 0) + 1;
+      pushLog(`Quest voltooid: "${q.title}" (+${q.xp} XP, +${q.credits} Credits, +1 Speciale aanval).`);
+      saveState();
+      renderAll();
+      showToast('Quest goedgekeurd!');
+    };
+
+    window.reopenQuest = function(id) {
+      const q = state.quests.find(x => x.id === id);
+      if (!q) return;
+      q.status = 'open';
+      saveState();
+      renderAll();
+    };
+
+    window.deleteQuest = function(id) {
+      state.quests = state.quests.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+    };
+
+    window.buyGear = function(id) {
+      const g = state.gear.find(x => x.id === id);
+      if (!g || state.player.credits < g.cost || state.player.inventory.includes(id)) return;
+      state.player.credits -= g.cost;
+      state.player.inventory.push(id);
+      state.player.equipped[g.slot] = id;
+      pushLog(`Nieuwe gear gekocht en uitgerust: ${g.name}.`);
+      saveState();
+      renderAll();
+      showToast(`${g.name} gekocht & uitgerust!`);
+    };
+
+    window.equipGear = function(id) {
+      const g = state.gear.find(x => x.id === id);
+      if (!g || !state.player.inventory.includes(id)) return;
+      state.player.equipped[g.slot] = id;
+      saveState();
+      renderAll();
+    };
+
+    window.unequipGear = function(slot) {
+      state.player.equipped[slot] = null;
+      saveState();
+      renderAll();
+    };
+
+    window.deleteGear = function(id) {
+      state.gear = state.gear.filter(x => x.id !== id);
+      state.player.inventory = state.player.inventory.filter(x => x !== id);
+      Object.keys(state.player.equipped).forEach(s => {
+        if (state.player.equipped[s] === id) state.player.equipped[s] = null;
+      });
+      saveState();
+      renderAll();
+    };
+
+    window.setGearImageFromFile = async function(id, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const shrunk = await shrinkImageFile(file, 360, 'gear');
+        const g = state.gear.find(x => x.id === id);
+        if (g) {
+          g.image = shrunk;
+          saveState();
+          renderAll();
+          showToast('Gear-foto opgeslagen!');
+        }
+      } catch {
+        showToast('Dit bestand kan niet als afbeelding worden geopend.');
+      }
+      input.value = '';
+    };
+
+    window.clearGearImage = function(id) {
+      const g = state.gear.find(x => x.id === id);
+      if (g) {
+        g.image = '';
+        saveState();
+        renderAll();
+      }
+    };
+
+    window.redeemReward = function(id) {
+      const r = state.rewards.find(x => x.id === id);
+      if (!r || state.player.credits < r.cost) return;
+      state.player.credits -= r.cost;
+      if (r.badge) state.player.title = r.badge;
+      pushLog(`Beloning verzilverd: "${r.title}"${r.badge ? ` (Titel: ${r.badge})` : ''}.`);
+      saveState();
+      renderAll();
+      showToast(`Beloning "${r.title}" verzilverd!`);
+    };
+
+    const pinModal = document.getElementById('pin-modal');
+    const pinInput = document.getElementById('pin-input');
+
+    document.getElementById('toggle-mode-btn').addEventListener('click', () => {
+      if (state.coachUnlocked) {
+        state.coachUnlocked = false;
+        renderAll();
+        showToast('Terug in Jongere-modus.');
+      } else {
+        pinInput.value = '';
+        pinModal.classList.add('open');
+        setTimeout(() => pinInput.focus(), 50);
+      }
+    });
+
+    document.getElementById('pin-cancel-btn').addEventListener('click', () => {
+      pinModal.classList.remove('open');
+    });
+
+    function submitPin() {
+      const entered = pinInput.value.trim();
+      if (entered === String(state.coachPin || '1234')) {
+        state.coachUnlocked = true;
+        activeTab = 'coach';
+        pinModal.classList.remove('open');
+        renderAll();
+        showToast('Begeleider-modus ontgrendeld.');
+      } else {
+        showToast('Onjuiste pincode.');
+      }
+    }
+
+    document.getElementById('pin-submit-btn').addEventListener('click', submitPin);
+    pinInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitPin();
+    });
+
+    document.querySelectorAll('#main-tabs > button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        questFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active-tab', b === btn));
+        renderAll();
+      });
+    });
+
+    document.getElementById('regroup-btn').addEventListener('click', () => {
+      state.battleOutcome = null;
+      state.player.hp = state.player.maxHp;
+      state.player.shieldTurns = 0;
+      state.player.battleBuffs = { hpBoost: 0, spd: 0, def: 0, dmg: 0, foc: 0 };
+      state.player.potionsUsedInBattle = {};
+      pushBattleLog(`${state.player.name} hergroepeert met volle HP (${state.player.maxHp}).`);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('save-player-btn').addEventListener('click', () => {
+      const nameVal = document.getElementById('coach-player-name').value.trim();
+      const pinVal = document.getElementById('coach-pin-input').value.trim();
+      const urlVal = document.getElementById('coach-avatar-url').value.trim();
+      if (nameVal) state.player.name = nameVal;
+      if (pinVal) state.coachPin = pinVal;
+      if (urlVal) state.player.avatarUrl = urlVal;
+      saveState();
+      renderAll();
+      showToast('Karakter en pincode opgeslagen.');
+    });
+
+    document.getElementById('coach-avatar-file').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        state.player.avatarUrl = await shrinkImageFile(file, 360, 'avatar');
+        saveState();
+        renderAll();
+        showToast('Karakterfoto ingesteld.');
+      } catch {
+        showToast('Dit bestand kan niet als afbeelding worden geopend.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('clear-avatar-btn').addEventListener('click', () => {
+      state.player.avatarUrl = '';
+      saveState();
+      renderAll();
+      showToast('Standaard SVG-held hersteld.');
+    });
+
+    document.getElementById('add-quest-btn').addEventListener('click', () => {
+      const title = document.getElementById('new-quest-title').value.trim();
+      if (!title) return showToast('Vul een quest-titel in.');
+      state.quests.unshift({
+        id: 'q-' + Date.now(),
+        title,
+        desc: document.getElementById('new-quest-desc').value.trim() || 'Nieuwe uitdaging.',
+        type: document.getElementById('new-quest-type').value,
+        xp: Math.max(0, Number(document.getElementById('new-quest-xp').value || 0)),
+        credits: Math.max(0, Number(document.getElementById('new-quest-credits').value || 0)),
+        status: 'open'
+      });
+      document.getElementById('new-quest-title').value = '';
+      document.getElementById('new-quest-desc').value = '';
+      saveState();
+      renderAll();
+      showToast('Quest toegevoegd.');
+    });
+
+    document.getElementById('new-gear-img-file').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        pendingNewGearImage = await shrinkImageFile(file, 360, 'gear');
+        document.getElementById('new-gear-preview-img').src = pendingNewGearImage;
+        document.getElementById('new-gear-preview-wrap').style.display = 'flex';
+      } catch {
+        showToast('Dit bestand kan niet als afbeelding worden geopend.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('add-gear-btn').addEventListener('click', () => {
+      const name = document.getElementById('new-gear-name').value.trim();
+      if (!name) return showToast('Vul een naam voor het item in.');
+      const urlImg = document.getElementById('new-gear-img-url').value.trim();
+      const image = pendingNewGearImage || urlImg || '';
+      const id = 'g-' + Date.now();
+      state.gear.push({
+        id,
+        name,
+        slot: document.getElementById('new-gear-slot').value,
+        cost: Math.max(0, Number(document.getElementById('new-gear-cost').value || 0)),
+        image,
+        stats: {
+          str: Number(document.getElementById('new-gear-str').value || 0),
+          dmg: Number(document.getElementById('new-gear-dmg').value || 0),
+          def: Number(document.getElementById('new-gear-def').value || 0),
+          spd: Number(document.getElementById('new-gear-spd').value || 0),
+          foc: Number(document.getElementById('new-gear-foc').value || 0)
+        }
+      });
+      pendingNewGearImage = '';
+      document.getElementById('new-gear-name').value = '';
+      document.getElementById('new-gear-img-url').value = '';
+      document.getElementById('new-gear-img-file').value = '';
+      document.getElementById('new-gear-preview-wrap').style.display = 'none';
+      saveState();
+      renderAll();
+      showToast('Nieuwe gear toegevoegd.');
+    });
+
+    document.getElementById('add-plunder-btn').addEventListener('click', () => {
+      const title = document.getElementById('new-plunder-title').value.trim();
+      if (!title) return showToast('Vul een naam voor de plundertocht in.');
+      const spVal = Math.max(0, Number(document.getElementById('new-plunder-special')?.value ?? 1));
+      state.plunderRuns = state.plunderRuns || [];
+      state.plunderRuns.push({
+        id: 'pl-' + Date.now(),
+        title,
+        desc: document.getElementById('new-plunder-desc').value.trim() || 'Zoek naar potions en ladingen voor je Speciale aanval (0 XP).',
+        story: document.getElementById('new-plunder-story')?.value.trim() || 'Je speurt door de verlaten gangen op zoek naar een verborgen drank en kracht voor je Speciale aanval.',
+        potionId: document.getElementById('new-plunder-potion').value,
+        specialCharges: spVal,
+        count: 1
+      });
+      document.getElementById('new-plunder-title').value = '';
+      document.getElementById('new-plunder-desc').value = '';
+      if (document.getElementById('new-plunder-story')) document.getElementById('new-plunder-story').value = '';
+      saveState();
+      renderAll();
+      showToast('Plundertocht toegevoegd.');
+    });
+
+    document.getElementById('reset-plunder-potion-limits-btn').addEventListener('click', () => {
+      state.player.plunderedInBossRun = {};
+      state.player.potionsUsedInBattle = {};
+      saveState();
+      renderAll();
+      showToast('Plunder- en potionlimieten gereset!');
+    });
+
+    document.getElementById('add-reward-btn').addEventListener('click', () => {
+      const title = document.getElementById('new-reward-title').value.trim();
+      if (!title) return showToast('Vul een beloning in.');
+      state.rewards.push({
+        id: 'r-' + Date.now(),
+        title,
+        cost: Math.max(1, Number(document.getElementById('new-reward-cost').value || 25)),
+        badge: document.getElementById('new-reward-badge').value.trim(),
+        claimed: false
+      });
+      document.getElementById('new-reward-title').value = '';
+      document.getElementById('new-reward-badge').value = '';
+      saveState();
+      renderAll();
+      showToast('Beloning toegevoegd.');
+    });
+
+    document.getElementById('new-mb-img-file').addEventListener('change', async e => {
+      const input = e.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        pendingNewMiniBossImage = await shrinkImageFile(file, 480, 'miniboss');
+        document.getElementById('new-mb-preview-img').src = pendingNewMiniBossImage;
+        document.getElementById('new-mb-preview-wrap').style.display = 'flex';
+      } catch {
+        showToast('Dit bestand kan niet als afbeelding worden geopend.');
+      }
+      input.value = '';
+    });
+
+    document.getElementById('clear-new-mb-img-btn').addEventListener('click', () => {
+      pendingNewMiniBossImage = '';
+      document.getElementById('new-mb-img-url').value = '';
+      document.getElementById('new-mb-preview-img').removeAttribute('src');
+      document.getElementById('new-mb-preview-wrap').style.display = 'none';
+    });
+
+    window.changeMiniBossLevel = function(id, delta) {
+      const mb = (state.miniBosses || []).find(m => m.id === id);
+      if (!mb) return;
+      mb.unlockLevel = Math.max(0, Number(mb.unlockLevel || 0) + delta);
+      saveState();
+      renderAll();
+      showToast(`${mb.name}: vereist nu Level ${mb.unlockLevel}.`);
+    };
+
+    document.getElementById('add-miniboss-btn').addEventListener('click', async () => {
+      const name = document.getElementById('new-mb-name').value.trim();
+      if (!name) return showToast('Vul een naam voor de tussenbaas in.');
+      const maxHp = Math.max(20, Number(document.getElementById('new-mb-hp').value || 65));
+      const unlockLevel = Math.max(0, Number(document.getElementById('new-mb-unlock-lvl')?.value ?? 1));
+      const urlVal = document.getElementById('new-mb-img-url').value.trim();
+      let image = pendingNewMiniBossImage || '';
+      if (!image && urlVal) {
+        try {
+          await loadImage(urlVal);
+          image = urlVal;
+        } catch {
+          showToast('Op deze URL is geen foto gevonden; tussenbaas zonder afbeelding toegevoegd.');
+        }
+      }
+      state.miniBosses = state.miniBosses || [];
+      state.miniBosses.push({
+        id: 'mb-' + Date.now(),
+        name,
+        desc: document.getElementById('new-mb-desc').value.trim() || 'Een tussenbaas op weg naar de eindbaas.',
+        image,
+        unlockLevel,
+        hp: maxHp,
+        maxHp,
+        atk: Math.max(2, Number(document.getElementById('new-mb-atk').value || 9)),
+        rewardXp: Math.max(0, Number(document.getElementById('new-mb-xp').value || 40)),
+        rewardCredits: Math.max(0, Number(document.getElementById('new-mb-credits').value || 25)),
+        defeated: false
+      });
+      pendingNewMiniBossImage = '';
+      document.getElementById('new-mb-name').value = '';
+      document.getElementById('new-mb-desc').value = '';
+      document.getElementById('new-mb-img-url').value = '';
+      document.getElementById('new-mb-preview-img').removeAttribute('src');
+      document.getElementById('new-mb-preview-wrap').style.display = 'none';
+      saveState();
+      renderAll();
+      showToast('Tussenbaas toegevoegd aan de stamboom.');
+    });
+
+    document.getElementById('save-story-btn').addEventListener('click', () => {
+      state.theme = document.getElementById('coach-theme').value;
+      state.story.chapter = document.getElementById('coach-chapter').value.trim() || state.story.chapter;
+      state.story.title = document.getElementById('coach-story-title').value.trim() || state.story.title;
+      state.story.text = document.getElementById('coach-story-text').value;
+      state.boss.name = document.getElementById('coach-boss-name').value.trim() || state.boss.name;
+      const newBossHp = Math.max(20, Number(document.getElementById('coach-boss-hp').value || state.boss.maxHp));
+      state.boss.maxHp = newBossHp;
+      state.boss.hp = newBossHp;
+      saveState();
+      renderAll();
+      showToast('Thema, verhaal en eindbaas opgeslagen.');
+    });
+
+    document.getElementById('coach-boss-img-file').addEventListener('change', async e => {
+      const input = e.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        setBossImage(await shrinkImageFile(file, 640, 'boss'), 'Foto eindbaas opgeslagen.');
+      } catch {
+        showToast('Dit bestand kan niet als foto worden geopend.');
+      }
+      input.value = '';
+    });
+
+    document.getElementById('coach-boss-img-url').addEventListener('change', async e => {
+      const url = e.target.value.trim();
+      if (!url) {
+        if (state.boss.image && !state.boss.image.startsWith('data:')) setBossImage('', 'Foto eindbaas gewist.');
+        return;
+      }
+      try {
+        await loadImage(url);
+        setBossImage(url, 'Foto eindbaas opgeslagen.');
+      } catch {
+        showToast('Op deze URL is geen foto gevonden.');
+      }
+    });
+
+    document.getElementById('clear-boss-img-btn').addEventListener('click', () => {
+      setBossImage('', 'Foto eindbaas gewist.');
+    });
+
+    document.getElementById('save-lang-btn').addEventListener('click', () => {
+      Object.keys(state.texts).forEach(key => {
+        const inp = document.getElementById(`lang-${key}`);
+        if (inp) state.texts[key] = inp.value;
+      });
+      saveState();
+      renderAll();
+      showToast('Teksten opgeslagen.');
+    });
+
+    document.getElementById('reset-lang-btn').addEventListener('click', () => {
+      state.texts = { ...DEFAULT_TEXTS };
+      document.getElementById('lang-editor-grid').dataset.built = '0';
+      saveState();
+      renderAll();
+      showToast('Standaardteksten hersteld.');
+    });
+
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ ...state, coachUnlocked: false }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'questline-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON-back-up gedownload.');
+    });
+
+    document.getElementById('import-json-file').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          state = normalizeStateObject(imported);
+          state.coachUnlocked = true;
+          document.getElementById('lang-editor-grid').dataset.built = '0';
+          saveState();
+          renderAll();
+          showToast('JSON-back-up geïmporteerd.');
+        } catch {
+          showToast('Ongeldig JSON-bestand.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('reset-all-btn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = getDefaultState();
+      state.coachUnlocked = true;
+      document.getElementById('lang-editor-grid').dataset.built = '0';
+      renderAll();
+      showToast('Alles teruggezet naar beginstand.');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      loadStateFromCloud();
+    });
+  </script>
+</body>
+</html>
